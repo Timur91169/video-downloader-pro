@@ -1,3 +1,5 @@
+"""Фоновые задачи: очистка temp, проверка каналов, обновление yt-dlp."""
+
 from __future__ import annotations
 
 import asyncio
