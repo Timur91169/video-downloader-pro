@@ -1,3 +1,5 @@
+"""Рассылки: отправка по базе с паузой, отменой и статистикой."""
+
 from __future__ import annotations
 
 import asyncio

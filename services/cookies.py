@@ -88,3 +88,4 @@ def remove_cookies(path: Path) -> bool:
     existed = path.is_file()
     path.unlink(missing_ok=True)
     return existed
+
