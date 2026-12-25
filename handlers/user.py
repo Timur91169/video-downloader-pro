@@ -51,6 +51,13 @@ def welcome_text(welcome_custom: str | None, lang: str) -> str:
     return (welcome_custom or "").strip() or i18n.DEFAULT_WELCOME_RU
 
 
+def about_text(about_custom: str | None, lang: str) -> str:
+    custom = (about_custom or "").strip()
+    if custom:
+        return custom
+    return i18n.t(lang, "about_text")
+
+
 async def send_welcome(message: Message, repo: Repo, bot, settings: Settings, lang: str) -> None:
     custom = await repo.get_setting("welcome_text")
     await message.answer(welcome_text(custom, lang))
@@ -90,8 +97,9 @@ async def cmd_support(message: Message, repo: Repo, lang: str) -> None:
 
 
 @router.message(Command("about"))
-async def cmd_about(message: Message, lang: str) -> None:
-    await message.answer(i18n.t(lang, "about_text"), reply_markup=back_to_menu(lang))
+async def cmd_about(message: Message, repo: Repo, lang: str) -> None:
+    custom = await repo.get_setting("about_text")
+    await message.answer(about_text(custom, lang), reply_markup=back_to_menu(lang))
 
 
 @router.message(Command("menu"))
@@ -207,9 +215,10 @@ async def cb_support(callback: CallbackQuery, repo: Repo, lang: str) -> None:
 
 
 @router.callback_query(F.data == "m:about")
-async def cb_about(callback: CallbackQuery, lang: str) -> None:
+async def cb_about(callback: CallbackQuery, repo: Repo, lang: str) -> None:
     await callback.answer()
-    await safe_edit(callback.message, i18n.t(lang, "about_text"), back_to_menu(lang))
+    custom = await repo.get_setting("about_text")
+    await safe_edit(callback.message, about_text(custom, lang), back_to_menu(lang))
 
 
 @router.callback_query(F.data.in_({"m:downloads", "dl:refresh"}))
@@ -258,7 +267,7 @@ async def cb_settings_format_set(callback: CallbackQuery, repo: Repo, lang: str)
     if value not in ALLOWED_PREF_FORMATS:
         await callback.answer(i18n.t(lang, "no_access"), show_alert=True)
         return
-    await repo.set_user_field(callback.from_user.id, "pref_format", value)
+    await repo.set_user_field(callback.from_user.id, "pref_quality", value)
     await callback.answer(i18n.t(lang, "settings_saved"))
     text, prefs = await _settings_view(repo, callback.from_user.id, lang)
     await safe_edit(callback.message, text, settings_keyboard(lang, prefs))

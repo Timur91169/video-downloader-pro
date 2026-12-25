@@ -68,13 +68,33 @@ class UserAccessMiddleware(BaseMiddleware):
 
         if is_new and await repo.get_bool_setting("notify_new_users", True):
             total = await repo.count_users()
-            text = new_user_text(
-                user_id=user.id,
-                username=user.username,
-                first_name=user.first_name,
-                created_at=await _created_at(repo, user.id),
-                total_users=total,
-            )
+            created_at = await _created_at(repo, user.id)
+            custom = (await repo.get_setting("new_user_notify_text") or "").strip()
+            if custom:
+                try:
+                    text = custom.format(
+                        user_id=user.id,
+                        username=user.username or "",
+                        first_name=user.first_name or "",
+                        created_at=created_at,
+                        total_users=total,
+                    )
+                except Exception:  # noqa: BLE001
+                    text = new_user_text(
+                        user_id=user.id,
+                        username=user.username,
+                        first_name=user.first_name,
+                        created_at=created_at,
+                        total_users=total,
+                    )
+            else:
+                text = new_user_text(
+                    user_id=user.id,
+                    username=user.username,
+                    first_name=user.first_name,
+                    created_at=created_at,
+                    total_users=total,
+                )
             # username/имя могут содержать HTML-символы — шлём без разметки
             plain = text.replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", "")
             await notify_owner(bot, settings.owner_id, plain)

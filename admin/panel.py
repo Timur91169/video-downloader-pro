@@ -31,6 +31,8 @@ router = Router(name="admin_panel")
 
 class PanelStates(StatesGroup):
     welcome = State()
+    about = State()
+    new_user_notify = State()
     add_admin = State()
 
 
@@ -141,10 +143,14 @@ async def cb_logs(callback: CallbackQuery, admin: AdminContext, repo: Repo, sett
 async def options_text(repo: Repo, settings: Settings) -> str:
     notify = await repo.get_bool_setting("notify_new_users", True)
     welcome = (await repo.get_setting("welcome_text") or "").strip()
+    about = (await repo.get_setting("about_text") or "").strip()
+    notify_text = (await repo.get_setting("new_user_notify_text") or "").strip()
     return (
         "🔧 <b>Настройки бота</b>\n\n"
         f"• Уведомления о новых пользователях: {'вкл' if notify else 'выкл'}\n"
         f"• Приветствие: {'своё' if welcome else 'стандартное'}\n"
+        f"• О боте: {'своё' if about else 'стандартное'}\n"
+        f"• Текст уведомления о новом пользователе: {'своё' if notify_text else 'стандартный'}\n"
         f"• Владелец: <code>{settings.owner_id}</code>\n\n"
         "Кнопки ниже меняют эти параметры."
     )
@@ -154,6 +160,8 @@ async def options_keyboard(repo: Repo, admin: AdminContext) -> InlineKeyboardMar
     notify = await repo.get_bool_setting("notify_new_users", True)
     rows = [
         [("✏️ Изменить приветствие", "adm:opts:welcome")],
+        [("✏️ Изменить «О боте»", "adm:opts:about")],
+        [("✏️ Изменить уведомление о новом пользователе", "adm:opts:newuser")],
         [("🔄 Обновить yt-dlp", "adm:opts:ytdlp")],
         [(f"🔔 Уведомления о новых: {'вкл' if notify else 'выкл'}", "adm:opts:notify")],
     ]
@@ -227,6 +235,76 @@ async def on_welcome_text(message: Message, admin: AdminContext, state: FSMConte
         await repo.set_setting("welcome_text", text)
         await repo.add_event(admin.user_id, "settings", "изменено приветствие")
         await message.answer("✅ Приветствие сохранено. Проверь: /start")
+    await message.answer(await options_text(repo, settings), reply_markup=await options_keyboard(repo, admin))
+
+
+@router.callback_query(F.data == "adm:opts:about", AdminFilter())
+async def cb_opts_about(callback: CallbackQuery, admin: AdminContext, state: FSMContext) -> None:
+    if not await require_cb(callback, admin, "settings"):
+        return
+    await callback.answer()
+    await state.set_state(PanelStates.about)
+    await edit(
+        callback,
+        "✏️ Пришли новый текст для раздела «О боте».\n\n"
+        "Можно использовать HTML: <b>жирный</b>, <i>курсив</i>, ссылки.\n"
+        "Пришли «-», чтобы вернуть стандартный текст.",
+        simple_keyboard([[("✖️ Отмена", "adm:opts")]]),
+    )
+
+
+@router.message(PanelStates.about, AdminFilter())
+async def on_about_text(message: Message, admin: AdminContext, state: FSMContext, repo: Repo, settings: Settings) -> None:
+    if not admin.can("settings"):
+        await state.clear()
+        return
+    text = (message.text or "").strip()
+    await state.clear()
+    if not text or len(text) > 3000:
+        await message.answer("⚠️ Текст пустой или слишком длинный (до 3000 символов). Попробуй ещё раз через настройки.")
+        return
+    if text == "-":
+        await repo.set_setting("about_text", "")
+        await message.answer("✅ Вернул стандартный текст «О боте».")
+    else:
+        await repo.set_setting("about_text", text)
+        await repo.add_event(admin.user_id, "settings", "изменён текст «О боте»")
+        await message.answer("✅ Текст «О боте» сохранён. Проверь: /about")
+    await message.answer(await options_text(repo, settings), reply_markup=await options_keyboard(repo, admin))
+
+
+@router.callback_query(F.data == "adm:opts:newuser", AdminFilter())
+async def cb_opts_newuser(callback: CallbackQuery, admin: AdminContext, state: FSMContext) -> None:
+    if not await require_cb(callback, admin, "settings"):
+        return
+    await callback.answer()
+    await state.set_state(PanelStates.new_user_notify)
+    await edit(
+        callback,
+        "✏️ Пришли свой текст уведомления о новом пользователе.\n\n"
+        "Доступны подстановки: {user_id}, {username}, {first_name}, {created_at}, {total_users}.\n"
+        "Можно использовать HTML. Пришли «-», чтобы вернуть стандартный текст.",
+        simple_keyboard([[("✖️ Отмена", "adm:opts")]]),
+    )
+
+
+@router.message(PanelStates.new_user_notify, AdminFilter())
+async def on_new_user_notify_text(message: Message, admin: AdminContext, state: FSMContext, repo: Repo, settings: Settings) -> None:
+    if not admin.can("settings"):
+        await state.clear()
+        return
+    text = (message.text or "").strip()
+    await state.clear()
+    if not text or len(text) > 3000:
+        await message.answer("⚠️ Текст пустой или слишком длинный (до 3000 символов). Попробуй ещё раз через настройки.")
+        return
+    if text == "-":
+        await repo.set_setting("new_user_notify_text", "")
+        await message.answer("✅ Вернул стандартное уведомление о новом пользователе.")
+    else:
+        await repo.set_setting("new_user_notify_text", text)
+        await repo.add_event(admin.user_id, "settings", "изменено уведомление о новом пользователе")
+        await message.answer("✅ Уведомление сохранено.")
     await message.answer(await options_text(repo, settings), reply_markup=await options_keyboard(repo, admin))
 
 
@@ -393,7 +471,7 @@ async def cb_admin_del(callback: CallbackQuery, admin: AdminContext, repo: Repo,
         await callback.answer()
         return
     await repo.remove_admin(uid)
-    await repo.add_event(admin.user_id, "admins", f"снят администратор {uid}")
+    await repo.add_event(admin.user_id, "settings", f"снят администратор {uid}")
     await callback.answer("Администратор снят")
     text, keyboard = await _admins_view(repo, settings)
     await edit(callback, text, keyboard)

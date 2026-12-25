@@ -87,6 +87,8 @@ async def main() -> None:
             "subscription_enabled": "0",
             "subscription_text": "",
             "welcome_text": "",
+            "about_text": "",
+            "new_user_notify_text": "",
             "notify_new_users": "1",
             **SUPPORT_DEFAULTS,
         }
