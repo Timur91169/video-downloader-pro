@@ -29,8 +29,24 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: Node.js (JS-рантайм для yt-dlp)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Системные зависимости (ffmpeg)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
       - name: Install dependencies
         run: pip install -r requirements.txt
+
+      - name: Проверка инструментов
+        run: |
+          ffmpeg -version | head -1
+          node --version
+          python -c "import yt_dlp; print('yt-dlp', yt_dlp.version.__version__)"
 
       - name: Restore database
         uses: actions/cache/restore@v4
