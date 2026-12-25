@@ -1,5 +1,3 @@
-"""Проверка итоговых файлов: расширение и сигнатура (защита от вредоносных файлов)."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,7 +13,7 @@ BLOCKED_EXTENSIONS = {
     "py", "pyc", "pl", "rb", "php", "html", "htm", "svg", "url", "reg",
 }
 
-_MP4_BRANDS = {b"ftyp", b"moov", b"mdat", b"wide", b"free", "skip"}
+_MP4_BRANDS = {b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip"}
 
 
 class UnsafeFile(Exception):

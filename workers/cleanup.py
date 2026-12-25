@@ -1,5 +1,3 @@
-"""Фоновые задачи: очистка temp, проверка каналов, обновление yt-dlp."""
-
 from __future__ import annotations
 
 import asyncio
@@ -79,7 +77,7 @@ async def channels_loop(
 
 
 async def update_loop(
-    bot: Bot, repo: Repo, settings: Settings, restart_event: asyncio.Event | None = None
+    bot: Bot, repo: Repo, settings: Settings, notifier, restart_event: asyncio.Event | None = None
 ) -> None:
     """Раз в 12 часов проверяет обновления yt-dlp (если включено в .env)."""
     while True:
