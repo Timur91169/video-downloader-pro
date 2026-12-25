@@ -1,0 +1,85 @@
+name: Video Downloader PRO 24/7
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: video-downloader-pro-polling
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  run-bot:
+    name: Polling
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    if: vars.VPS_ACTIVE != '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore database
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: botdata-${{ github.run_id }}
+          restore-keys: |
+            botdata-
+
+      - name: Check database
+        run: |
+          if [ -f data/bot.db ]; then
+            python -c 'import sqlite3; c = sqlite3.connect("data/bot.db"); print("SQLite quick_check:", c.execute("PRAGMA quick_check").fetchone()[0]); c.close()' \
+              || echo "ВНИМАНИЕ: база повреждена — создастся при первом запуске"
+          else
+            echo "Базы нет — создастся при первом запуске"
+          fi
+
+      - name: Run bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          OWNER_ID: "1276659834"
+          ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+          DB_PATH: data/bot.db
+          LOG_LEVEL: INFO
+        run: timeout --signal=INT --kill-after=120 19500 python bot.py || true
+
+      - name: Save database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: botdata-${{ github.run_id }}
+
+      - name: Start next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STARTED_AT: ${{ github.run_started_at }}
+        run: |
+          now=$(date +%s)
+          started=$(date -d "$STARTED_AT" +%s)
+          if [ $((now - started)) -lt 600 ]; then
+            echo "Прогон короче 10 минут — следующий не запускаю."
+            exit 0
+          fi
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/bot.yml/dispatches" \
+            -d '{"ref":"main"}'
+          echo "Следующий прогон запущен."
