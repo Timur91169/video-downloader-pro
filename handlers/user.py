@@ -267,7 +267,7 @@ async def cb_settings_format_set(callback: CallbackQuery, repo: Repo, lang: str)
     if value not in ALLOWED_PREF_FORMATS:
         await callback.answer(i18n.t(lang, "no_access"), show_alert=True)
         return
-    await repo.set_user_field(callback.from_user.id, "pref_quality", value)
+    await repo.set_user_field(callback.from_user.id, "pref_format", value)
     await callback.answer(i18n.t(lang, "settings_saved"))
     text, prefs = await _settings_view(repo, callback.from_user.id, lang)
     await safe_edit(callback.message, text, settings_keyboard(lang, prefs))
