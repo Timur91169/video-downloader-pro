@@ -60,9 +60,9 @@ async def cookies_view(settings: Settings) -> tuple[str, InlineKeyboardMarkup]:
         "Файл читается на каждый запрос: после загрузки или удаления перезапуск не нужен.",
         "⚠️ Это личные данные аккаунта. Не передавай файл другим людям.",
     ]
-    rows: list[list[tuple[str, str]]] = [[("📤 Загрузить cookies.txt", "adm:cookies:upload")]]
+    rows: list[list[tuple[str, str]]] = [[("📤 Загрузить cookies.txt", "adm:cookies:upload", "primary")]]
     if status.exists:
-        rows.append([("🗑 Удалить cookies", "adm:cookies:del")])
+        rows.append([("🗑 Удалить cookies", "adm:cookies:del", "danger")])
     rows.append([("⬅️ В панель", "adm:home")])
     return "\n".join(lines), simple_keyboard(rows)
 
@@ -89,7 +89,7 @@ async def cb_cookies_upload(callback: CallbackQuery, admin: AdminContext, state:
         "📤 Пришли файл <code>cookies.txt</code> документом (до 1 МБ).\n\n"
         "Нужен формат Netscape HTTP Cookie File — так сохраняют расширения браузера.\n"
         "Пришли «Отмена», если передумал.",
-        simple_keyboard([[("✖️ Отмена", "adm:cookies")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:cookies", "danger")]]),
     )
 
 
@@ -115,20 +115,20 @@ async def on_cookies_upload(
     if document is None:
         await message.answer(
             "⚠️ Нужен именно документ <code>cookies.txt</code>. Пришли файл документом.",
-            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies")]]),
+            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies", "danger")]]),
         )
         return
     name = (document.file_name or "").lower()
     if not name.endswith(".txt"):
         await message.answer(
             "⚠️ Нужен файл с расширением .txt (например <code>cookies.txt</code>).",
-            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies")]]),
+            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies", "danger")]]),
         )
         return
     if document.file_size is not None and document.file_size > MAX_COOKIES_BYTES:
         await message.answer(
             "⚠️ Файл больше 1 МБ. Экспортируй cookies ещё раз и пришли файл поменьше.",
-            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies")]]),
+            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies", "danger")]]),
         )
         return
     buffer = io.BytesIO()
@@ -137,7 +137,7 @@ async def on_cookies_upload(
     except TelegramAPIError:
         await message.answer(
             "⚠️ Не удалось скачать файл из Telegram. Попробуй ещё раз.",
-            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies")]]),
+            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies", "danger")]]),
         )
         return
     data = buffer.getvalue()
@@ -148,7 +148,7 @@ async def on_cookies_upload(
             f"⚠️ Файл не подходит: {html.escape(str(exc))}\n\n"
             "Нужен формат Netscape HTTP Cookie File (7 полей через табуляцию). "
             "Экспортируй cookies заново и пришли другой файл.",
-            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies")]]),
+            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:cookies", "danger")]]),
         )
         return
     save_cookies(settings.ytdlp_cookies_file, data)

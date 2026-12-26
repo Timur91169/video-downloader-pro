@@ -48,10 +48,10 @@ async def security_view(repo: Repo, settings: Settings) -> tuple[str, InlineKeyb
         "• Журнал подозрительных действий и ошибок"
     )
     rows = [
-        [(f"🛠 Техобслуживание: {'вкл' if maintenance else 'выкл'}", "adm:sec:maint")],
-        [(f"⏸ Загрузки: {'вкл' if downloads_on else 'выкл'}", "adm:sec:downloads")],
-        [(f"⏱ Кулдаун: {cooldown:.0f} сек", "adm:sec:cooldown")],
-        [("🧹 Очистить temp сейчас", "adm:sec:clean")],
+        [(f"🛠 Техобслуживание: {'вкл' if maintenance else 'выкл'}", "adm:sec:maint", "success")],
+        [(f"⏸ Загрузки: {'вкл' if downloads_on else 'выкл'}", "adm:sec:downloads", "success")],
+        [(f"⏱ Кулдаун: {cooldown:.0f} сек", "adm:sec:cooldown", "success")],
+        [("🧹 Очистить temp сейчас", "adm:sec:clean", "primary")],
         [("⬅️ В панель", "adm:home")],
     ]
     return text, simple_keyboard(rows)
@@ -100,7 +100,7 @@ async def cb_cooldown(callback: CallbackQuery, admin: AdminContext, repo: Repo, 
         callback,
         "⏱ Пришли кулдаун между ссылками в секундах (0–3600).\n0 — без кулдауна.\n\n"
         "Новое значение начнёт действовать после перезапуска или новый AntiSpam создаётся для проверки.",
-        simple_keyboard([[("✖️ Отмена", "adm:security")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:security", "danger")]]),
     )
 
 

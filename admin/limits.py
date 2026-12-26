@@ -54,11 +54,11 @@ async def limits_view(repo: Repo, settings: Settings) -> tuple[str, InlineKeyboa
         "Новые лимиты применяются сразу, без перезапуска."
     )
     rows = [
-        [(f"📊 Дневной лимит: {daily if daily > 0 else 'нет'}", "adm:lim:daily")],
-        [(f"💾 Размер файла: {size_mb} МБ", "adm:lim:size")],
-        [(f"👤 Задач на пользователя: {per_user}", "adm:lim:tasks_user")],
-        [(f"🌐 Задач всего: {global_tasks}", "adm:lim:global")],
-        [(f"⏱ Таймаут: {timeout} сек", "adm:lim:timeout")],
+        [(f"📊 Дневной лимит: {daily if daily > 0 else 'нет'}", "adm:lim:daily", "success")],
+        [(f"💾 Размер файла: {size_mb} МБ", "adm:lim:size", "success")],
+        [(f"👤 Задач на пользователя: {per_user}", "adm:lim:tasks_user", "success")],
+        [(f"🌐 Задач всего: {global_tasks}", "adm:lim:global", "success")],
+        [(f"⏱ Таймаут: {timeout} сек", "adm:lim:timeout", "success")],
         [("⬅️ В панель", "adm:home")],
     ]
     return text, simple_keyboard(rows)
@@ -88,7 +88,7 @@ async def cb_limit_edit(callback: CallbackQuery, admin: AdminContext, repo: Repo
     await edit(
         callback,
         f"✏️ {label}\n\nПришли новое значение: {hint}.",
-        simple_keyboard([[("✖️ Отмена", "adm:limits")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:limits", "danger")]]),
     )
 
 

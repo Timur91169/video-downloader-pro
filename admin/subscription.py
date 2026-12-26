@@ -46,13 +46,13 @@ async def sub_view(repo: Repo) -> tuple[str, InlineKeyboardMarkup]:
     lines.append("")
     lines.append(f"Текст для пользователя: {text[:200] if text else 'не задан'}")
     rows: list[list[tuple[str, str]]] = [
-        [("⏸ Выключить проверку" if enabled else "✅ Включить проверку", "adm:sub:toggle")],
-        [("➕ Добавить канал", "adm:sub:add")],
-        [("✏️ Изменить текст", "adm:sub:text")],
-        [("🔄 Проверить каналы", "adm:sub:check")],
+        [("⏸ Выключить проверку" if enabled else "✅ Включить проверку", "adm:sub:toggle", "success")],
+        [("➕ Добавить канал", "adm:sub:add", "primary")],
+        [("✏️ Изменить текст", "adm:sub:text", "primary")],
+        [("🔄 Проверить каналы", "adm:sub:check", "success")],
     ]
     for ch in channels:
-        rows.append([(f"🗑 Удалить: {ch.get('title') or ch['chat_id']}", f"adm:sub:del:{ch['id']}")])
+        rows.append([(f"🗑 Удалить: {ch.get('title') or ch['chat_id']}", f"adm:sub:del:{ch['id']}", "danger")])
     rows.append([("⬅️ В панель", "adm:home")])
     return "\n".join(lines), simple_keyboard(rows)
 
@@ -91,7 +91,7 @@ async def cb_sub_add(callback: CallbackQuery, admin: AdminContext, state: FSMCon
         callback,
         "➕ Пришли канал: @username, ссылку t.me/… или ID вида -100…\n\n"
         "⚠️ Бот должен быть администратором канала — иначе он не сможет проверить подписку.",
-        simple_keyboard([[("✖️ Отмена", "adm:sub")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:sub", "danger")]]),
     )
 
 
@@ -106,7 +106,7 @@ async def on_sub_add(message: Message, admin: AdminContext, state: FSMContext, r
     try:
         stored, title = await verify_channel(bot, raw)
     except ChannelError as exc:
-        await message.answer(f"⚠️ {exc}\n\nПришли другой канал или нажми «Отмена».", reply_markup=simple_keyboard([[("✖️ Отмена", "adm:sub")]]))
+        await message.answer(f"⚠️ {exc}\n\nПришли другой канал или нажми «Отмена».", reply_markup=simple_keyboard([[("✖️ Отмена", "adm:sub", "danger")]]))
         return
     await repo.add_channel(stored, title, admin.user_id)
     await repo.add_event(admin.user_id, "subscription", f"добавлен канал {stored} ({title})")
@@ -146,7 +146,7 @@ async def cb_sub_text(callback: CallbackQuery, admin: AdminContext, state: FSMCo
         callback,
         "✏️ Пришли текст, который увидят пользователи под списком каналов (до 500 символов).\n"
         "Пришли «-», чтобы очистить.",
-        simple_keyboard([[("✖️ Отмена", "adm:sub")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:sub", "danger")]]),
     )
 
 
