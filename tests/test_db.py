@@ -120,6 +120,15 @@ async def test_downloads_stats(tmp_path):
         assert dict(await repo.top_platforms()) == {"YouTube": 2, "TikTok": 2}
         formats = dict(await repo.top_formats())
         assert formats["video mp4"] == 3 and formats["audio mp3"] == 1
+        rows = await repo.user_downloads(1)
+        assert rows and rows[0]["url"] == "u4" and rows[0]["id"]
+        found = await repo.get_download(rows[0]["id"], 1)
+        assert found is not None and found["url"] == "u4"
+        assert await repo.get_download(rows[0]["id"], 2) is None
+        await repo.delete_download(rows[0]["id"], 2)
+        assert await repo.get_download(rows[0]["id"], 1) is not None
+        await repo.delete_download(rows[0]["id"], 1)
+        assert await repo.get_download(rows[0]["id"], 1) is None
     finally:
         await db.close()
 

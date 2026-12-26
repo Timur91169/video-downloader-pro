@@ -87,7 +87,7 @@ def test_admin_panel_buttons_are_primary():
 
 
 def test_simple_keyboard_styles():
-    markup = simple_keyboard([["Главное", "adm:home", "primary"], ["Отмена", "adm:bc", "danger"]]) if False else simple_keyboard([[("Главное", "adm:home", "primary"), ("Отмена", "adm:bc", "danger")], [("Назад", "adm:bc")]])
+    markup = simple_keyboard([[("Главное", "adm:home", "primary"), ("Отмена", "adm:bc", "danger")], [("Назад", "adm:bc")]])
     styles = _styles(markup)
     assert styles["Главное"] == "primary"
     assert styles["Отмена"] == "danger"
