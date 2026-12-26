@@ -15,12 +15,10 @@ def _rows(rows: list[list[tuple[str, str]]]) -> InlineKeyboardMarkup:
 def main_menu(lang: str) -> InlineKeyboardMarkup:
     return _rows(
         [
-            [(i18n.t(lang, "btn_video"), "m:video")],
-            [(i18n.t(lang, "btn_audio"), "m:audio")],
-            [(i18n.t(lang, "btn_downloads"), "m:downloads")],
+            [(i18n.t(lang, "btn_video"), "m:video"), (i18n.t(lang, "btn_audio"), "m:audio")],
+            [(i18n.t(lang, "btn_downloads"), "m:downloads"), (i18n.t(lang, "btn_settings"), "m:settings")],
             [(i18n.t(lang, "btn_help"), "m:help"), (i18n.t(lang, "btn_about"), "m:about")],
             [(i18n.t(lang, "btn_support"), "m:support")],
-            [(i18n.t(lang, "btn_settings"), "m:settings")],
         ]
     )
 
@@ -84,20 +82,23 @@ def card_keyboard(lang: str, token: str, info, prefs) -> InlineKeyboardMarkup:
         title = i18n.t(lang, "btn_video")
         return _rows([[(f"📥 {title} ({i18n.quality_name(lang, 'auto')})", f"pl:{token}")], [(i18n.t(lang, "btn_close"), "x")]])
 
-    buttons: list[tuple[str, str]] = []
+    best_btn: tuple[str, str] | None = None
+    other: list[tuple[str, str]] = []
+    for quality in info.qualities:
+        label = quality_name(lang, quality)
+        if quality == "best":
+            best_btn = ("✨ " + label, f"q:{token}:{quality}")
+        else:
+            other.append((label, f"q:{token}:{quality}"))
+    if best_btn:
+        rows.append([best_btn])
+    for i in range(0, len(other), 3):
+        rows.append(other[i : i + 3])
+    audio_btn = ("🎵 " + quality_name(lang, "audio"), f"q:{token}:audio")
     if info.has_video:
-        for quality in info.qualities:
-            label = quality_name(lang, quality)
-            if quality == "best":
-                label = "✨ " + label
-            buttons.append((label, f"q:{token}:{quality}"))
-        buttons.append(("🎵 " + quality_name(lang, "audio"), f"q:{token}:audio"))
-        auto_label = quality_name(lang, "auto")
-        buttons.append((f"🤖 {auto_label}", f"q:{token}:auto"))
+        rows.append([audio_btn, ("🤖 " + quality_name(lang, "auto"), f"q:{token}:auto")])
     else:
-        buttons.append(("🎵 " + quality_name(lang, "audio"), f"q:{token}:audio"))
-    for i in range(0, len(buttons), 3):
-        rows.append(buttons[i : i + 3])
+        rows.append([audio_btn])
     rows.append([(i18n.t(lang, "btn_close"), "x")])
     return _rows(rows)
 
@@ -166,7 +167,6 @@ def settings_format_keyboard(lang: str, prefs) -> InlineKeyboardMarkup:
 def downloads_keyboard(lang: str) -> InlineKeyboardMarkup:
     return _rows(
         [
-            [(i18n.t(lang, "btn_downloads"), "m:downloads")],
-            [(i18n.t(lang, "btn_menu"), "m:menu")],
+            [(i18n.t(lang, "btn_refresh"), "dl:refresh"), (i18n.t(lang, "btn_menu"), "m:menu")],
         ]
     )
