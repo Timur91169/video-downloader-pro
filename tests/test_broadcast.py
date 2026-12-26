@@ -2,7 +2,12 @@ import asyncio
 
 from aiogram.exceptions import TelegramAPIError
 
-from services.broadcast import BroadcastManager, BroadcastPayload, send_payload
+from services.broadcast import (
+    BroadcastManager,
+    BroadcastPayload,
+    linkify_mentions,
+    send_payload,
+)
 
 
 class BlockedError(TelegramAPIError):
@@ -115,3 +120,43 @@ async def test_broadcast_shutdown_cancels_running():
     await asyncio.sleep(0.01)
     await asyncio.wait_for(manager.shutdown(), timeout=2)
     assert repo.items[1]["status"] == "cancelled"
+
+
+def test_linkify_mentions_basic():
+    assert linkify_mentions("Привет @username") == 'Привет <a href="https://t.me/username">@username</a>'
+    assert linkify_mentions("без упоминаний") == "без упоминаний"
+    assert linkify_mentions(None) is None
+    assert linkify_mentions("") == ""
+
+
+def test_linkify_mentions_protects_tags_and_anchors():
+    text = '<b>hi</b> @foo <a href="https://t.me/bar">@bar</a>'
+    out = linkify_mentions(text)
+    assert '<a href="https://t.me/foo">@foo</a>' in out
+    assert '<a href="https://t.me/bar">@bar</a>' in out
+    # не должно быть вложенных ссылок
+    assert out.count("<a ") == 2
+
+
+async def test_send_payload_text_with_button_and_mention():
+    bot = FakeBot()
+    payload = BroadcastPayload(
+        type="text",
+        text="Привет @alice",
+        buttons=[[{"text": "Сайт", "url": "https://example.com"}]],
+    )
+    await send_payload(bot, 5, payload)
+    assert len(bot.messages) == 1
+    chat_id, text, markup = bot.messages[0]
+    assert chat_id == 5
+    assert '<a href="https://t.me/alice">@alice</a>' in text
+    assert markup is not None
+    assert markup.inline_keyboard[0][0].text == "Сайт"
+    assert markup.inline_keyboard[0][0].url == "https://example.com"
+
+
+async def test_send_payload_caption_gets_mentions():
+    bot = FakeBot()
+    payload = BroadcastPayload(type="photo", file_id="FILE", caption="см. @bob")
+    await send_payload(bot, 7, payload)
+    assert bot.photos == [(7, "FILE", 'см. <a href="https://t.me/bob">@bob</a>', None)]
