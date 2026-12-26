@@ -74,7 +74,11 @@ async def menu_view(repo: Repo) -> tuple[str, InlineKeyboardMarkup]:
     lines.append("")
     lines.append("Нажми «Новая рассылка», чтобы собрать сообщение.")
     return "\n".join(lines), simple_keyboard(
-        [[("➕ Новая рассылка", "adm:bc:new")], [("🔄 Обновить", "adm:bc")], [("⬅️ В панель", "adm:home")]]
+        [
+            [("➕ Новая рассылка", "adm:bc:new", "primary")],
+            [("🔄 Обновить", "adm:bc", "success")],
+            [("⬅️ В панель", "adm:home")],
+        ]
     )
 
 
@@ -96,8 +100,8 @@ async def cb_bc_new(callback: CallbackQuery, admin: AdminContext, state: FSMCont
     await state.set_state(None)
     await state.update_data(bc=None)
     await callback.answer()
-    rows = [[(TYPE_LABELS[t], f"adm:bc:type:{t}")] for t in ("text", "photo", "video", "document", "audio", "voice")]
-    rows.append([("✖️ Отмена", "adm:bc")])
+    rows = [[(TYPE_LABELS[t], f"adm:bc:type:{t}", "success")] for t in ("text", "photo", "video", "document", "audio", "voice")]
+    rows.append([("✖️ Отмена", "adm:bc", "danger")])
     await edit(callback, "📨 <b>Новая рассылка</b>\n\nВыбери тип сообщения:", simple_keyboard(rows))
 
 
@@ -115,7 +119,7 @@ async def cb_bc_type(callback: CallbackQuery, admin: AdminContext, state: FSMCon
     await edit(
         callback,
         f"📨 <b>{TYPE_LABELS[kind]}</b>\n\n{TYPE_PROMPTS[kind]}\n\nПришли содержимое одним сообщением.",
-        simple_keyboard([[("✖️ Отмена", "adm:bc")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:bc", "danger")]]),
     )
 
 
@@ -156,10 +160,10 @@ def _extract_payload(message: Message, kind: str) -> dict | None:
 def preview_keyboard(buttons_count: int, recipients: int) -> InlineKeyboardMarkup:
     return simple_keyboard(
         [
-            [(f"▶️ Отправить всем ({recipients})", "adm:bc:send")],
-            [(f"➕ Добавить URL-кнопку ({buttons_count})", "adm:bc:addbtn")],
-            [("✏️ Заменить содержимое", "adm:bc:new")],
-            [("✖️ Отмена", "adm:bc")],
+            [(f"▶️ Отправить всем ({recipients})", "adm:bc:send", "primary")],
+            [(f"➕ Добавить URL-кнопку ({buttons_count})", "adm:bc:addbtn", "primary")],
+            [("✏️ Заменить содержимое", "adm:bc:new", "primary")],
+            [("✖️ Отмена", "adm:bc", "danger")],
         ]
     )
 
@@ -229,7 +233,7 @@ async def cb_bc_addbtn(callback: CallbackQuery, admin: AdminContext, state: FSMC
         "➕ Пришли кнопку в формате:\n<code>Текст кнопки | https://ссылка</code>\n"
         "Можно использовать <code>@username</code> или <code>t.me/username</code> — превратится в ссылку.\n\n"
         "Можно добавить несколько кнопок по очереди (до 8).",
-        simple_keyboard([[("✖️ Отмена", "adm:bc:new")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:bc:new", "danger")]]),
     )
 
 
@@ -311,8 +315,8 @@ async def cb_bc_send(callback: CallbackQuery, admin: AdminContext, repo: Repo, s
         _status_text(item, broadcast.stats(bid)),
         simple_keyboard(
             [
-                [("🔄 Обновить", f"adm:bc:stat:{bid}")],
-                [("🖼 Остановить", f"adm:bc:cancel:{bid}")],
+                [("🔄 Обновить", f"adm:bc:stat:{bid}", "success")],
+                [("🖼 Остановить", f"adm:bc:cancel:{bid}", "danger")],
                 [("⬅️ К рассылкам", "adm:bc")],
             ]
         ),
@@ -338,8 +342,8 @@ async def cb_bc_stat(callback: CallbackQuery, admin: AdminContext, repo: Repo, b
         item = {**item, "total": stats[0], "sent": stats[1], "failed": stats[2]}
     rows = []
     if broadcast.is_running(bid):
-        rows.append([("🔄 Обновить", f"adm:bc:stat:{bid}")])
-        rows.append([("🖼 Остановить", f"adm:bc:cancel:{bid}")])
+        rows.append([("🔄 Обновить", f"adm:bc:stat:{bid}", "success")])
+        rows.append([("🖼 Остановить", f"adm:bc:cancel:{bid}", "danger")])
     rows.append([("⬅️ К рассылкам", "adm:bc")])
     await edit(callback, _status_text(item, stats), simple_keyboard(rows))
 
@@ -360,5 +364,5 @@ async def cb_bc_cancel(callback: CallbackQuery, admin: AdminContext, repo: Repo,
         await callback.answer("Рассылка уже не идёт.")
     item = await repo.get_broadcast(bid)
     if item is not None:
-        rows = [[("🔄 Обновить", f"adm:bc:stat:{bid}")], [("⬅️ К рассылкам", "adm:bc")]]
+        rows = [[("🔄 Обновить", f"adm:bc:stat:{bid}", "success")], [("⬅️ К рассылкам", "adm:bc")]]
         await edit(callback, _status_text(item, broadcast.stats(bid)), simple_keyboard(rows))

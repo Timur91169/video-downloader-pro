@@ -49,10 +49,10 @@ async def support_view(repo: Repo) -> tuple[str, InlineKeyboardMarkup]:
         "Пользователи видят это по команде /support и кнопке «Поддержка».",
     ]
     rows: list[list[tuple[str, str]]] = [
-        [("✏️ Изменить текст", "adm:support:text")],
-        [("📞 Изменить контакт", "adm:support:contact")],
-        [(f"🔘 Кнопка: {'вкл' if info.show_button else 'выкл'}", "adm:support:toggle")],
-        [("📨 Отправить тест", "adm:support:test")],
+        [("✏️ Изменить текст", "adm:support:text", "primary")],
+        [("📞 Изменить контакт", "adm:support:contact", "primary")],
+        [(f"🔘 Кнопка: {'вкл' if info.show_button else 'выкл'}", "adm:support:toggle", "success")],
+        [("📨 Отправить тест", "adm:support:test", "primary")],
         [("⬅️ В панель", "adm:home")],
     ]
     return "\n".join(lines), simple_keyboard(rows)
@@ -78,7 +78,7 @@ async def cb_support_text(callback: CallbackQuery, admin: AdminContext, state: F
         "✏️ Пришли новый текст сообщения поддержки (до 1000 символов).\n\n"
         "Можно использовать HTML: <b>жирный</b>, <i>курсив</i>, ссылки.\n"
         "Пришли «-», чтобы вернуть стандартный текст.",
-        simple_keyboard([[("✖️ Отмена", "adm:support")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:support", "danger")]]),
     )
 
 
@@ -91,7 +91,7 @@ async def on_support_text(message: Message, admin: AdminContext, state: FSMConte
     if not raw or len(raw) > 1000:
         await message.answer(
             "⚠️ Текст пустой или слишком длинный (до 1000 символов). Попробуй ещё раз или нажми «Отмена».",
-            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:support")]]),
+            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:support", "danger")]]),
         )
         return
     await state.clear()
@@ -119,7 +119,7 @@ async def cb_support_contact(callback: CallbackQuery, admin: AdminContext, state
         "• username: <code>@LunarDance_35</code>\n"
         "• или ссылку: <code>https://t.me/LunarDance_35</code>\n\n"
         f"Пришли «-», чтобы вернуть {DEFAULT_CONTACT}.",
-        simple_keyboard([[("✖️ Отмена", "adm:support")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:support", "danger")]]),
     )
 
 
@@ -142,7 +142,7 @@ async def on_support_contact(message: Message, admin: AdminContext, state: FSMCo
         await message.answer(
             "⚠️ Неверный формат. Пришли username вида <code>@username</code> "
             "или ссылку вида <code>https://t.me/username</code>.",
-            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:support")]]),
+            reply_markup=simple_keyboard([[("✖️ Отмена", "adm:support", "danger")]]),
         )
         return
     await state.clear()

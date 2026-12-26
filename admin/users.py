@@ -56,7 +56,7 @@ async def cb_users(callback: CallbackQuery, admin: AdminContext, repo: Repo, set
         nav.append(("Вперёд ➡️", f"adm:users:{page + 1}"))
     if nav:
         rows.append(nav)
-    rows.append([("🔍 Найти по ID или username", "adm:users:search")])
+    rows.append([("🔍 Найти по ID или username", "adm:users:search", "primary")])
     rows.append([("⬅️ В панель", "adm:home")])
     await edit(callback, "\n".join(lines), simple_keyboard(rows))
 
@@ -70,7 +70,7 @@ async def cb_users_search(callback: CallbackQuery, admin: AdminContext, state: F
     await edit(
         callback,
         "🔍 Пришли Telegram ID, @username или имя пользователя.",
-        simple_keyboard([[("✖️ Отмена", "adm:users:0")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:users:0", "danger")]]),
     )
 
 
@@ -118,9 +118,9 @@ def _user_card_keyboard(user: dict, page: int = 0) -> InlineKeyboardMarkup:
     uid = int(user["user_id"])
     rows: list[list[tuple[str, str]]] = []
     if user.get("is_banned"):
-        rows.append([("✅ Разблокировать", f"adm:unban:{uid}")])
+        rows.append([("✅ Разблокировать", f"adm:unban:{uid}", "success")])
     else:
-        rows.append([("🚫 Заблокировать", f"adm:ban:{uid}")])
+        rows.append([("🚫 Заблокировать", f"adm:ban:{uid}", "danger")])
     rows.append([("⬅️ К списку", "adm:users:0")])
     return simple_keyboard(rows)
 
