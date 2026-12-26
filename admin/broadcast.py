@@ -226,7 +226,8 @@ async def cb_bc_addbtn(callback: CallbackQuery, admin: AdminContext, state: FSMC
     await state.set_state(BroadcastStates.button)
     await edit(
         callback,
-        "➕ Пришли кнопку в формате:\n<code>Текст кнопки | https://ссылка</code>\n\n"
+        "➕ Пришли кнопку в формате:\n<code>Текст кнопки | https://ссылка</code>\n"
+        "Можно использовать <code>@username</code> или <code>t.me/username</code> — превратится в ссылку.\n\n"
         "Можно добавить несколько кнопок по очереди (до 8).",
         simple_keyboard([[("✖️ Отмена", "adm:bc:new")]]),
     )
@@ -242,11 +243,16 @@ async def on_bc_button(message: Message, admin: AdminContext, repo: Repo, state:
         await message.answer("⚠️ Нужен формат «Текст кнопки | https://ссылка». Попробуй ещё раз или нажми «Отмена».")
         return
     text, url = [part.strip() for part in raw.split("|", 1)]
+    # Удобство: @username и t.me/... превращаем в полную ссылку.
+    if url.startswith("@"):
+        url = "https://t.me/" + url.lstrip("@")
+    elif url.lower().startswith(("t.me/", "telegram.me/")):
+        url = "https://" + url
     if not text or len(text) > 64:
         await message.answer("⚠️ Текст кнопки должен быть от 1 до 64 символов.")
         return
     if not url.startswith(("http://", "https://")):
-        await message.answer("⚠️ Ссылка должна начинаться с http:// или https://")
+        await message.answer("⚠️ Ссылка должна начинаться с http:// или https://, либо @username, либо t.me/…")
         return
     data = await state.get_data()
     bc = data.get("bc")
@@ -291,7 +297,7 @@ async def cb_bc_send(callback: CallbackQuery, admin: AdminContext, repo: Repo, s
         return
     await callback.answer("Запускаю рассылку…")
     payload = BroadcastPayload.from_json(_json(payload_dict))
-    user_ids = await repo.user_id_for_broadcast()
+    user_ids = await repo.user_ids_for_broadcast()
     bid = await repo.create_broadcast(admin.user_id, payload.to_json(), total=len(user_ids))
     broadcast.start(bid, payload, user_ids)
     await repo.add_event(admin.user_id, "broadcast", f"запущена рассылка #{bid} на {len(user_ids)}")
