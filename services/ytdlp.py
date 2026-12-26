@@ -796,12 +796,9 @@ class YtdlpService:
         return YtdlpError(key, detail=f"{type(exc).__name__}: {exc}", retryable=retryable)
 
     async def fetch_info(self, url: str) -> MediaInfo:
-        cached = self._info_cache.get(url)
-        if cached is not None:
-            return cached
-        info = await asyncio.to_thread(self.fetch_info_sync, url)
-        self._info_cache.set(url, info)
-        return info
+        # Не берём MediaInfo из кэша: подсказки размера должны обновляться
+        # при каждом показе карточки, даже если ссылку прислали повторно.
+        return await asyncio.to_thread(self.fetch_info_sync, url)
 
     def fetch_info_sync(self, url: str) -> MediaInfo:
         opts = self._base_opts()
