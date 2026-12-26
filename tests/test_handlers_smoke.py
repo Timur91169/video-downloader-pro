@@ -277,6 +277,65 @@ async def test_ssrf_blocked_link_not_downloaded(env, monkeypatch):
     assert fake_yt.downloads == []
 
 
+async def test_repeat_download_from_history(env, monkeypatch):
+    repo, settings, temp_dir = env
+
+    async def identity(url):
+        return url
+
+    monkeypatch.setattr(download_handlers, "ensure_safe_url", identity)
+    fake_yt = FakeYt()
+    downloader = Downloader(
+        yt=fake_yt, repo=repo, temp_dir=temp_dir, per_user_limit=2, global_limit=3, edit_interval=0.01
+    )
+    await repo.add_download(
+        user_id=42, chat_id=42, url="https://youtube.com/watch?v=abc", title="Старое",
+        kind="video", quality="720", platform="YouTube", format="mp4", status="done", file_size=10,
+    )
+    rows = await repo.user_downloads(42)
+    download_id = rows[0]["id"]
+    callback = FakeCallback(f"dlr:{download_id}")
+    await download_handlers.cb_repeat(callback, repo, settings, fake_yt, downloader, "ru", None)
+    for _ in range(100):
+        if fake_yt.downloads and not downloader.has_active(42):
+            break
+        await asyncio.sleep(0.02)
+    assert fake_yt.downloads == [("video", "720")]
+    assert len(await repo.user_downloads(42)) == 2
+
+    # убрать запись из истории
+    delete_callback = FakeCallback(f"dld:{download_id}")
+    await user_handlers.cb_download_remove(delete_callback, repo, settings, "ru")
+    assert len(await repo.user_downloads(42)) == 1
+    assert "Убрано" in delete_callback.answers[-1][0]
+
+
+async def test_repeat_download_shows_error_when_link_unavailable(env, monkeypatch):
+    from services.ytdlp import YtdlpError
+
+    repo, settings, temp_dir = env
+
+    async def identity(url):
+        return url
+
+    monkeypatch.setattr(download_handlers, "ensure_safe_url", identity)
+
+    class GoneYt(FakeYt):
+        async def fetch_info(self, url):
+            raise YtdlpError("unavailable", "gone")
+
+    downloader = Downloader(yt=GoneYt(), repo=repo, temp_dir=temp_dir)
+    await repo.add_download(
+        user_id=42, chat_id=42, url="https://youtube.com/watch?v=gone", title="Старое",
+        kind="video", quality="720", status="done",
+    )
+    download_id = (await repo.user_downloads(42))[0]["id"]
+    callback = FakeCallback(f"dlr:{download_id}")
+    await download_handlers.cb_repeat(callback, repo, settings, GoneYt(), downloader, "ru", None)
+    sent = callback.message.sent_messages[-1]
+    assert "недоступно" in sent.edits[-1]
+
+
 async def test_settings_language_switch(env):
     repo, _, _ = env
     await repo.upsert_user(42, "tester", "Тест", "ru")
