@@ -51,7 +51,7 @@ async def cmd_stats(message: Message, admin: AdminContext, repo: Repo, settings:
     if not admin.can("stats"):
         await message.answer("⛔ Нет доступа к статистике.")
         return
-    await message.answer(await stats_text(repo, settings, downloader), reply_markup=simple_keyboard([[("🔄 Обновить", "adm:stats"), ("⬅️ В панель", "adm:home")]]))
+    await message.answer(await stats_text(repo, settings, downloader), reply_markup=simple_keyboard([[("🔄 Обновить", "adm:stats", "success"), ("⬅️ В панель", "adm:home")]]))
 
 
 @router.callback_query(F.data == "adm:home", AdminFilter())
@@ -111,7 +111,7 @@ async def cb_stats(callback: CallbackQuery, admin: AdminContext, repo: Repo, set
     if not await require_cb(callback, admin, "stats"):
         return
     await callback.answer()
-    await edit(callback, await stats_text(repo, settings, downloader), simple_keyboard([[("🔄 Обновить", "adm:stats"), ("⬅️ В панель", "adm:home")]]))
+    await edit(callback, await stats_text(repo, settings, downloader), simple_keyboard([[("🔄 Обновить", "adm:stats", "success"), ("⬅️ В панель", "adm:home")]]))
 
 
 @router.callback_query(F.data == "adm:logs", AdminFilter())
@@ -134,7 +134,7 @@ async def cb_logs(callback: CallbackQuery, admin: AdminContext, repo: Repo, sett
         for err in errors:
             stamp = format_local_time(err["created_at"], settings.timezone)
             lines.append(f"• {stamp}: {str(err['message'])[:160]}")
-    await edit(callback, "\n".join(lines), simple_keyboard([[("🔄 Обновить", "adm:logs"), ("⬅️ В панель", "adm:home")]]))
+    await edit(callback, "\n".join(lines), simple_keyboard([[("🔄 Обновить", "adm:logs", "success"), ("⬅️ В панель", "adm:home")]]))
 
 
 # --- настройки бота ---
@@ -159,14 +159,14 @@ async def options_text(repo: Repo, settings: Settings) -> str:
 async def options_keyboard(repo: Repo, admin: AdminContext) -> InlineKeyboardMarkup:
     notify = await repo.get_bool_setting("notify_new_users", True)
     rows = [
-        [("✏️ Изменить приветствие", "adm:opts:welcome")],
-        [("✏️ Изменить «О боте»", "adm:opts:about")],
-        [("✏️ Изменить уведомление о новом пользователе", "adm:opts:newuser")],
-        [("🔄 Обновить yt-dlp", "adm:opts:ytdlp")],
-        [(f"🔔 Уведомления о новых: {'вкл' if notify else 'выкл'}", "adm:opts:notify")],
+        [("✏️ Изменить приветствие", "adm:opts:welcome", "primary")],
+        [("✏️ Изменить «О боте»", "adm:opts:about", "primary")],
+        [("✏️ Изменить уведомление о новом пользователе", "adm:opts:newuser", "primary")],
+        [("🔄 Обновить yt-dlp", "adm:opts:ytdlp", "primary")],
+        [(f"🔔 Уведомления о новых: {'вкл' if notify else 'выкл'}", "adm:opts:notify", "success")],
     ]
     if admin.is_owner:
-        rows.append([("👑 Администраторы", "adm:admins")])
+        rows.append([("👑 Администраторы", "adm:admins", "primary")])
     rows.append([("⬅️ В панель", "adm:home")])
     return simple_keyboard(rows)
 
@@ -214,7 +214,7 @@ async def cb_opts_welcome(callback: CallbackQuery, admin: AdminContext, state: F
         "✏️ Пришли новый текст приветствия для /start.\n\n"
         "Можно использовать HTML: <b>жирный</b>, <i>курсив</i>, ссылки.\n"
         "Пришли «-», чтобы вернуть стандартное приветствие.",
-        simple_keyboard([[("✖️ Отмена", "adm:opts")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:opts", "danger")]]),
     )
 
 
@@ -249,7 +249,7 @@ async def cb_opts_about(callback: CallbackQuery, admin: AdminContext, state: FSM
         "✏️ Пришли новый текст для раздела «О боте».\n\n"
         "Можно использовать HTML: <b>жирный</b>, <i>курсив</i>, ссылки.\n"
         "Пришли «-», чтобы вернуть стандартный текст.",
-        simple_keyboard([[("✖️ Отмена", "adm:opts")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:opts", "danger")]]),
     )
 
 
@@ -284,7 +284,7 @@ async def cb_opts_newuser(callback: CallbackQuery, admin: AdminContext, state: F
         "✏️ Пришли свой текст уведомления о новом пользователе.\n\n"
         "Доступны подстановки: {user_id}, {username}, {first_name}, {created_at}, {total_users}.\n"
         "Можно использовать HTML. Пришли «-», чтобы вернуть стандартный текст.",
-        simple_keyboard([[("✖️ Отмена", "adm:opts")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:opts", "danger")]]),
     )
 
 
@@ -316,7 +316,7 @@ def _admins_keyboard(admins: list[dict]) -> InlineKeyboardMarkup:
     for item in admins:
         perms = parse_permissions(item.get("permissions"))
         rows.append([(f"⚙️ {item['user_id']} · прав: {len(perms)}", f"adm:admin:menu:{item['user_id']}")])
-    rows.append([("➕ Добавить администратора", "adm:admin:add")])
+    rows.append([("➕ Добавить администратора", "adm:admin:add", "primary")])
     rows.append([("⬅️ В панель", "adm:home")])
     return simple_keyboard(rows)
 
@@ -356,7 +356,7 @@ async def cb_admin_add(callback: CallbackQuery, admin: AdminContext, state: FSMC
     await edit(
         callback,
         "➕ Пришли Telegram ID нового администратора (число).\n\nОн должен хотя бы раз запустить бота (/start).",
-        simple_keyboard([[("✖️ Отмена", "adm:admins")]]),
+        simple_keyboard([[("✖️ Отмена", "adm:admins", "danger")]]),
     )
 
 
@@ -399,8 +399,11 @@ async def _admin_edit_view(repo: Repo, uid: int) -> tuple[str, InlineKeyboardMar
     rows: list[list[tuple[str, str]]] = []
     for perm in PERMISSIONS:
         mark = "✅" if perm in perms else "⬜"
-        rows.append([(f"{mark} {PERMISSIONS[perm]}", f"adm:admin:perm:{uid}:{perm}")])
-    rows.append([("🗑 Снять администратора", f"adm:admin:del:{uid}")])
+        if perm in perms:
+            rows.append([(f"{mark} {PERMISSIONS[perm]}", f"adm:admin:perm:{uid}:{perm}", "success")])
+        else:
+            rows.append([(f"{mark} {PERMISSIONS[perm]}", f"adm:admin:perm:{uid}:{perm}")])
+    rows.append([("🗑 Снять администратора", f"adm:admin:del:{uid}", "danger")])
     rows.append([("⬅️ К списку", "adm:admins")])
     text = f"⚙️ <b>Права администратора</b> <code>{uid}</code>\n\nНажимай на раздел, чтобы включить или выключить право."
     return text, simple_keyboard(rows)
