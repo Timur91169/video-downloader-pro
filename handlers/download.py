@@ -435,6 +435,101 @@ async def _run_playlist(
         await card.answer(summary + ("\n" + "\n".join(failures[:5]) if failures else ""))
 
 
+@router.callback_query(F.data.startswith("dlr:"))
+async def cb_repeat(
+    callback: CallbackQuery,
+    repo: Repo,
+    settings: Settings,
+    yt: YtdlpService,
+    downloader: Downloader,
+    lang: str,
+    admin: AdminContext | None,
+) -> None:
+    """Повторяет скачивание записи из истории в том же качестве."""
+    parts = (callback.data or "").split(":")
+    try:
+        download_id = int(parts[1])
+    except (IndexError, ValueError):
+        await callback.answer()
+        return
+    user = callback.from_user
+    row = await repo.get_download(download_id, user.id)
+    if row is None:
+        await callback.answer(i18n.t(lang, "downloads_not_found"), show_alert=True)
+        return
+    bypass = await _is_admin_user(repo, settings, user.id, admin)
+    if not bypass and not await repo.get_bool_setting("downloads_enabled", True):
+        await callback.answer(i18n.t(lang, "downloads_disabled"), show_alert=True)
+        return
+    allowed, daily_limit = await _limit_check(repo, settings, user.id, bypass)
+    if not allowed:
+        await callback.answer(i18n.t(lang, "daily_limit", limit=daily_limit), show_alert=True)
+        return
+    url = str(row.get("url") or "")
+    try:
+        url = await ensure_safe_url(url)
+    except UrlBlocked as exc:
+        await callback.answer(i18n.t(lang, _error_key_for_block(exc)), show_alert=True)
+        await repo.add_event(user.id, "security", f"повтор ссылки отклонён: {exc.reason}")
+        return
+
+    await callback.answer()
+    chat_id = callback.message.chat.id
+    placeholder = await callback.message.answer(i18n.t(lang, "looking"))
+    try:
+        info = await asyncio.wait_for(yt.fetch_info(url), timeout=settings.meta_timeout_seconds)
+    except TimeoutError:
+        await _edit_placeholder(placeholder, i18n.t(lang, "timeout"))
+        await repo.add_error(user.id, url, "repeat fetch_info timeout")
+        return
+    except YtdlpError as exc:
+        await _edit_placeholder(placeholder, i18n.t(lang, exc.key))
+        await repo.add_error(user.id, url, exc.detail)
+        return
+    except Exception as exc:  # noqa: BLE001
+        log.exception("ошибка получения информации при повторе")
+        await _edit_placeholder(placeholder, i18n.t(lang, "download_failed"))
+        await repo.add_error(user.id, url, f"{type(exc).__name__}: {exc}")
+        return
+
+    kind = str(row.get("kind") or "video")
+    quality = str(row.get("quality") or "best")
+    prefs = await repo.get_prefs(user.id)
+    items: tuple = ()
+    if info.is_gallery or kind in ("gallery", "photo"):
+        if not info.is_gallery:
+            await _edit_placeholder(placeholder, i18n.t(lang, "unavailable"))
+            return
+        kind, quality, items = "gallery", "best", info.items
+    elif kind == "audio":
+        if quality not in ("mp3", "m4a"):
+            kind, quality = resolve_preferences("audio", "auto", prefs)
+    else:
+        kind = "video"
+        if quality == "auto":
+            kind, quality = resolve_preferences("video", "auto", prefs)
+        if not is_quality_available(info, quality):
+            await _edit_placeholder(placeholder, i18n.t(lang, "quality_missing"))
+            return
+
+    max_size_mb = await repo.get_int_setting("max_file_size_mb", settings.max_file_size_mb)
+    req = JobRequest(
+        user_id=user.id,
+        chat_id=chat_id,
+        url=url,
+        title=info.title,
+        kind=kind,
+        quality=quality,
+        max_file_size=effective_max_size_bytes(max_size_mb),
+        progress_message=placeholder,
+        lang=lang,
+        platform=info.platform,
+        notify=bool(getattr(prefs, "notifications", True)),
+        items=items,
+    )
+    asyncio.create_task(downloader.perform(req))
+
+
 @router.callback_query(F.data.startswith("c:"))
 async def cb_cancel(callback: CallbackQuery, downloader: Downloader, lang: str) -> None:
     parts = (callback.data or "").split(":")
