@@ -24,6 +24,12 @@ def test_default_welcome_matches_spec():
         assert line in text
 
 
+def test_welcome_has_ten_features():
+    for text, header in ((i18n.DEFAULT_WELCOME_RU, "Возможности:\n"), (i18n.DEFAULT_WELCOME_EN, "Features:\n")):
+        block = text.split(header, 1)[1].split("\n\n", 1)[0]
+        assert len(block.splitlines()) == 10
+
+
 def test_t_formats_and_fallback():
     assert i18n.t("ru", "daily_limit", limit=5).endswith("5 загрузок в день. Возвращайся завтра.")
     assert "Daily limit reached: 3" in i18n.t("en", "daily_limit", limit=3)
