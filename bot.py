@@ -23,6 +23,7 @@ from handlers import download as download_handlers
 from handlers import errors as errors_handlers
 from handlers import user as user_handlers
 from keyboards.user import progress_keyboard
+from middleware.cancel import InputCancelMiddleware
 from middleware.user import UserAccessMiddleware
 from services.broadcast import BroadcastManager
 from services.limits import AntiSpam, RateLimiter
@@ -128,8 +129,11 @@ async def main() -> None:
         broadcast=broadcast,
     )
     access = UserAccessMiddleware(settings, antispam, limiter)
+    cancel = InputCancelMiddleware()
     dp.message.outer_middleware(access)
+    dp.message.outer_middleware(cancel)
     dp.callback_query.outer_middleware(access)
+    dp.callback_query.outer_middleware(cancel)
 
     dp.include_router(create_admin_router())
     dp.include_router(create_public_admin_router())
