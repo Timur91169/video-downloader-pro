@@ -16,7 +16,12 @@ DEFAULT_WELCOME_RU = (
     "🎵 Отдельное скачивание аудио.\n"
     "⚡ Быстрая обработка.\n"
     "📁 Удобный выбор формата.\n"
-    "🛡️ Безопасная обработка файлов.\n\n"
+    "🛡️ Безопасная обработка файлов.\n"
+    "📥 История загрузок и повтор в один клик.\n"
+    "📚 Скачивание плейлистов.\n"
+    "🖼 Фото-посты и карусели из Instagram и TikTok.\n"
+    "💾 Примерный размер файла до скачивания.\n"
+    "🌐 Русский и английский интерфейс.\n\n"
     "Готов начать? Отправь ссылку на видео!"
 )
 
@@ -29,7 +34,12 @@ DEFAULT_WELCOME_EN = (
     "🎵 Separate audio download.\n"
     "⚡ Fast processing.\n"
     "📁 Easy format choice.\n"
-    "🛡️ Safe file handling.\n\n"
+    "🛡️ Safe file handling.\n"
+    "📥 Download history and one-click repeat.\n"
+    "📚 Playlist downloads.\n"
+    "🖼 Photo posts and carousels from Instagram and TikTok.\n"
+    "💾 Approximate file size before download.\n"
+    "🌐 Russian and English interface.\n\n"
     "Ready? Send a video link!"
 )
 
@@ -51,10 +61,12 @@ STRINGS: dict[str, dict[str, str]] = {
         "btn_confirm": "✅ Да, отправить",
         "btn_edit": "✏️ Изменить",
         "btn_refresh": "🔄 Обновить",
+        "btn_repeat_n": "🔁 Повторить {num}",
+        "btn_remove_n": "🗑 Убрать {num}",
         "menu_title": "🎬 <b>Video Downloader PRO</b>\n━━━━━━━━━━━━━━━\n\n<i>Выбери, что хочешь сделать:</i>",
         "menu_prompt": "Выбери действие в меню ниже.",
         "video_prompt": "🎬 <b>Скачать видео</b>\n\nОтправь ссылку на видео — покажу карточку с доступными качествами.",
-        "audio_prompt": "🎵 <b>Скачать аудио</b>\n\nОтправь ссылку — покажу доступные форматы звука.",
+        "audio_prompt": "🎵 <b>Скачать видео</b>\n\nОтправь ссылку — покажу доступные форматы звука.",
         "link_prompt": "Просто отправь ссылку на видео или аудио.",
         "looking": "⏳ Смотрю ссылку…",
         "help_text": (
@@ -155,6 +167,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "st_cancelled": "✖️",
         "st_queued": "⏳",
         "st_running": "⬇️",
+        "downloads_not_found": "⏳ Запись не найдена. Обнови список.",
+        "downloads_removed": "🗑 Убрано из истории.",
         "settings_title": "⚙️ <b>Настройки</b>\n━━━━━━━━━━━━━━━",
         "settings_quality": "Качество для «Авто»: <b>{value}</b>",
         "settings_format": "Формат звука: <b>{value}</b>",
@@ -203,6 +217,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "btn_confirm": "✅ Yes, send",
         "btn_edit": "✏️ Edit",
         "btn_refresh": "🔄 Refresh",
+        "btn_repeat_n": "🔁 Repeat {num}",
+        "btn_remove_n": "🗑 Remove {num}",
         "menu_title": "🎬 <b>Video Downloader PRO</b>\n━━━━━━━━━━━━━━━\n\n<i>What would you like to do?</i>",
         "menu_prompt": "Choose an action below.",
         "video_prompt": "🎬 <b>Download video</b>\n\nSend a video link — I will show a card with available qualities.",
@@ -304,6 +320,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "st_cancelled": "✖️",
         "st_queued": "⏳",
         "st_running": "⬇️",
+        "downloads_not_found": "⏳ Record not found. Refresh the list.",
+        "downloads_removed": "🗑 Removed from history.",
         "settings_title": "⚙️ <b>Settings</b>\n━━━━━━━━━━━━━━━",
         "settings_quality": "Quality for Auto: <b>{value}</b>",
         "settings_format": "Audio format: <b>{value}</b>",
