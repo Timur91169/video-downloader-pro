@@ -50,21 +50,22 @@ STRINGS: dict[str, dict[str, str]] = {
         "btn_check_sub": "✅ Проверить подписку",
         "btn_confirm": "✅ Да, отправить",
         "btn_edit": "✏️ Изменить",
-        "menu_title": "🎬 <b>Video Downloader PRO</b>\n\nВыбери, что хочешь сделать:",
+        "btn_refresh": "🔄 Обновить",
+        "menu_title": "🎬 <b>Video Downloader PRO</b>\n━━━━━━━━━━━━━━━\n\n<i>Выбери, что хочешь сделать:</i>",
         "menu_prompt": "Выбери действие в меню ниже.",
-        "video_prompt": "🎬 Отправь ссылку на видео — покажу карточку с доступными качествами.",
-        "audio_prompt": "🎵 Отправь ссылку — покажу доступные форматы звука.",
+        "video_prompt": "🎬 <b>Скачать видео</b>\n\nОтправь ссылку на видео — покажу карточку с доступными качествами.",
+        "audio_prompt": "🎵 <b>Скачать аудио</b>\n\nОтправь ссылку — покажу доступные форматы звука.",
         "link_prompt": "Просто отправь ссылку на видео или аудио.",
         "looking": "⏳ Смотрю ссылку…",
         "help_text": (
-            "❓ <b>Помощь</b>\n\n"
+            "❓ <b>Помощь</b>\n━━━━━━━━━━━━━━━\n\n"
             "• Отправь ссылку на видео или аудио — я покажу карточку с обложкой, названием и качествами.\n"
             "• Выбери качество кнопкой: «Лучшее», 1080p, 720p, 480p, 360p, «Только аудио» или «Авто».\n"
             "• «Авто» берёт твои настройки: предпочтительное качество и формат.\n"
             "• Во время загрузки доступна кнопка «Отмена».\n\n"
-            "Лимиты: файл до {max_size_mb} МБ, {daily_text}.\n"
-            "В «Настройках» можно выбрать качество, формат, язык и уведомления.\n"
-            "История — в «Мои загрузки»."
+            "<blockquote>📏 <b>Лимиты:</b> файл до {max_size_mb} МБ, {daily_text}.</blockquote>\n"
+            "<i>В «Настройках» можно выбрать качество, формат, язык и уведомления.\n"
+            "История — в «Мои загрузки».</i>"
         ),
         "support_default_text": (
             "Если возникли проблемы с ботом или нашли баг, напишите мне. Я постараюсь помочь."
@@ -72,10 +73,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "help_no_limit": "без дневного лимита",
         "help_daily": "до {daily_limit} загрузок в день",
         "about_text": (
-            "ℹ️ <b>Video Downloader PRO</b>\n\n"
+            "ℹ️ <b>Video Downloader PRO</b>\n━━━━━━━━━━━━━━━\n\n"
             "Скачивает видео и аудио с YouTube, TikTok, Instagram, Facebook, X, Vimeo и других платформ, "
             "которые поддерживает yt-dlp.\n\n"
-            "Работает на Python, aiogram 3 и yt-dlp. Файлы удаляются с сервера сразу после отправки."
+            "<blockquote>🛠 Работает на Python, aiogram 3 и yt-dlp.\n🔒 Файлы удаляются с сервера сразу после отправки.</blockquote>"
         ),
         "unsupported": "😕 Эта ссылка не поддерживается. Проверь её или пришли другую.",
         "private": "🔒 Это видео приватное или доступно только участникам.",
@@ -112,13 +113,13 @@ STRINGS: dict[str, dict[str, str]] = {
         "sub_ok": "✅ Подписка подтверждена. Теперь можно скачивать!",
         "sub_not_ok": "❌ Подписка пока не найдена. Подпишись на все каналы и нажми кнопку ещё раз.",
         "daily_limit": "📊 Дневной лимит закончился: {limit} загрузок в день. Возвращайся завтра.",
-        "card_caption": "🎬 <b>{title}</b>\n\n🌐 Платформа: {platform}\n👤 Автор: {author}\n⏱ Длительность: {duration}\n📦 Доступно: {qualities}",
-        "card_size": "💾 Размер: {size}",
-        "card_size_unknown": "💾 Размер: определю после выбора качества",
-        "card_gallery": "🖼 <b>{title}</b>\n\n🌐 Платформа: {platform}\n👤 Автор: {author}\n📦 В посте: {photos} фото, {videos} видео",
+        "card_caption": "🎬 <b>{title}</b>\n━━━━━━━━━━━━━━━\n\n🌐 Платформа: <b>{platform}</b>\n👤 Автор: <b>{author}</b>\n⏱ Длительность: <b>{duration}</b>\n📦 Доступно: <b>{qualities}</b>",
+        "card_size": "💾 Размер: <b>{size}</b>",
+        "card_size_unknown": "💾 Размер: <i>определю после выбора качества</i>",
+        "card_gallery": "🖼 <b>{title}</b>\n━━━━━━━━━━━━━━━\n\n🌐 Платформа: <b>{platform}</b>\n👤 Автор: <b>{author}</b>\n📦 В посте: <b>{photos} фото</b>, <b>{videos} видео</b>",
         "gallery_button": "📥 Скачать всё ({count})",
-        "card_playlist": "📚 Плейлист: {count} видео (скачаю первые {limit})",
-        "card_playlist_truncated": "📚 Плейлист: {count}+ видео (скачаю первые {limit})",
+        "card_playlist": "📚 Плейлист: <b>{count}</b> видео · скачаю первые <b>{limit}</b>",
+        "card_playlist_truncated": "📚 Плейлист: <b>{count}+</b> видео · скачаю первые <b>{limit}</b>",
         "choose_quality": "Выбери качество:",
         "choose_audio": "Выбери формат звука:",
         "card_expired": "⏳ Карточка устарела. Отправь ссылку ещё раз.",
@@ -132,8 +133,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "q_360": "360p",
         "q_audio": "🎵 Только аудио",
         "q_auto": "🤖 Авто",
-        "a_m4a": "M4A (без конвертации)",
-        "a_mp3": "MP3",
+        "a_m4a": "🎵 M4A · без конвертации",
+        "a_mp3": "🎧 MP3 · с конвертацией",
         "queued": "⏳ В очереди: <b>{title}</b> ({label})",
         "downloading": "⬇️ Скачиваю: <b>{title}</b> ({label})\n{bar} {percent}\n{downloaded}{total} {speed}",
         "processing": "⚙️ Обрабатываю файл: <b>{title}</b> ({label})",
@@ -145,8 +146,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "playlist_single_fail": "😔 Видео {index} не скачалось: {reason}",
         "streams_limit": "⚠️ Сейчас сервер занят другими загрузками. Твоя задача в очереди, подожди немного.",
         "queue_wait": "⏳ Жду очередь…",
-        "downloads_title": "📥 <b>Мои загрузки</b> (последние {count})",
-        "downloads_empty": "📥 <b>Мои загрузки</b>\n\nПока пусто. Отправь ссылку, чтобы начать!",
+        "downloads_title": "📥 <b>Мои загрузки</b>\n<i>последние {count}</i>",
+        "downloads_empty": "📥 <b>Мои загрузки</b>\n━━━━━━━━━━━━━━━\n\n<i>Пока пусто. Отправь ссылку, чтобы начать!</i>",
         "downloads_row": "{num}. {status} <b>{title}</b>\n    {quality} · {size} · {date}",
         "st_done": "✅",
         "st_failed": "❌",
@@ -154,7 +155,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "st_cancelled": "✖️",
         "st_queued": "⏳",
         "st_running": "⬇️",
-        "settings_title": "⚙️ <b>Настройки</b>",
+        "settings_title": "⚙️ <b>Настройки</b>\n━━━━━━━━━━━━━━━",
         "settings_quality": "Качество для «Авто»: <b>{value}</b>",
         "settings_format": "Формат звука: <b>{value}</b>",
         "settings_language": "Язык: <b>{value}</b>",
@@ -201,21 +202,22 @@ STRINGS: dict[str, dict[str, str]] = {
         "btn_check_sub": "✅ Check subscription",
         "btn_confirm": "✅ Yes, send",
         "btn_edit": "✏️ Edit",
-        "menu_title": "🎬 <b>Video Downloader PRO</b>\n\nWhat would you like to do?",
+        "btn_refresh": "🔄 Refresh",
+        "menu_title": "🎬 <b>Video Downloader PRO</b>\n━━━━━━━━━━━━━━━\n\n<i>What would you like to do?</i>",
         "menu_prompt": "Choose an action below.",
-        "video_prompt": "🎬 Send a video link — I will show a card with available qualities.",
-        "audio_prompt": "🎵 Send a link — I will show available audio formats.",
+        "video_prompt": "🎬 <b>Download video</b>\n\nSend a video link — I will show a card with available qualities.",
+        "audio_prompt": "🎵 <b>Download audio</b>\n\nSend a link — I will show available audio formats.",
         "link_prompt": "Just send a video or audio link.",
         "looking": "⏳ Looking at the link…",
         "help_text": (
-            "❓ <b>Help</b>\n\n"
+            "❓ <b>Help</b>\n━━━━━━━━━━━━━━━\n\n"
             "• Send a video or audio link — I will show a card with the cover, title and qualities.\n"
             "• Pick a quality: Best, 1080p, 720p, 480p, 360p, Audio only or Auto.\n"
             "• Auto uses your settings: preferred quality and format.\n"
             "• You can cancel any time during download.\n\n"
-            "Limits: file up to {max_size_mb} MB, {daily_text}.\n"
-            "In Settings you can choose quality, format, language and notifications.\n"
-            "History is in My downloads."
+            "<blockquote>📏 <b>Limits:</b> file up to {max_size_mb} MB, {daily_text}.</blockquote>\n"
+            "<i>In Settings you can choose quality, format, language and notifications.\n"
+            "History is in My downloads.</i>"
         ),
         "support_default_text": (
             "If you have problems with the bot or found a bug, write to me. I will try to help."
@@ -223,10 +225,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "help_no_limit": "no daily limit",
         "help_daily": "up to {daily_limit} downloads a day",
         "about_text": (
-            "ℹ️ <b>Video Downloader PRO</b>\n\n"
+            "ℹ️ <b>Video Downloader PRO</b>\n━━━━━━━━━━━━━━━\n\n"
             "Downloads video and audio from YouTube, TikTok, Instagram, Facebook, X, Vimeo and other "
             "platforms supported by yt-dlp.\n\n"
-            "Built with Python, aiogram 3 and yt-dlp. Files are removed from the server right after sending."
+            "<blockquote>🛠 Built with Python, aiogram 3 and yt-dlp.\n🔒 Files are removed from the server right after sending.</blockquote>"
         ),
         "unsupported": "😕 This link is not supported. Check it or send another one.",
         "private": "🔒 This video is private or for members only.",
@@ -260,13 +262,13 @@ STRINGS: dict[str, dict[str, str]] = {
         "sub_ok": "✅ Subscription confirmed. You can download now!",
         "sub_not_ok": "❌ Subscription not found yet. Subscribe to all channels and press the button again.",
         "daily_limit": "📊 Daily limit reached: {limit} downloads a day. Come back tomorrow.",
-        "card_caption": "🎬 <b>{title}</b>\n\n🌐 Platform: {platform}\n👤 Author: {author}\n⏱ Duration: {duration}\n📦 Available: {qualities}",
-        "card_size": "💾 Size: {size}",
-        "card_size_unknown": "💾 Size: will show after you pick a quality",
-        "card_gallery": "🖼 <b>{title}</b>\n\n🌐 Platform: {platform}\n👤 Author: {author}\n📦 In post: {photos} photos, {videos} videos",
+        "card_caption": "🎬 <b>{title}</b>\n━━━━━━━━━━━━━━━\n\n🌐 Platform: <b>{platform}</b>\n👤 Author: <b>{author}</b>\n⏱ Duration: <b>{duration}</b>\n📦 Available: <b>{qualities}</b>",
+        "card_size": "💾 Size: <b>{size}</b>",
+        "card_size_unknown": "💾 Size: <i>will show after you pick a quality</i>",
+        "card_gallery": "🖼 <b>{title}</b>\n━━━━━━━━━━━━━━━\n\n🌐 Platform: <b>{platform}</b>\n👤 Author: <b>{author}</b>\n📦 In post: <b>{photos} photos</b>, <b>{videos} videos</b>",
         "gallery_button": "📥 Download all ({count})",
-        "card_playlist": "📚 Playlist: {count} videos (I will download the first {limit})",
-        "card_playlist_truncated": "📚 Playlist: {count}+ videos (I will download the first {limit})",
+        "card_playlist": "📚 Playlist: <b>{count}</b> videos · I will download the first <b>{limit}</b>",
+        "card_playlist_truncated": "📚 Playlist: <b>{count}+</b> videos · I will download the first <b>{limit}</b>",
         "choose_quality": "Pick a quality:",
         "choose_audio": "Pick an audio format:",
         "card_expired": "⏳ The card is outdated. Send the link again.",
@@ -280,8 +282,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "q_360": "360p",
         "q_audio": "🎵 Audio only",
         "q_auto": "🤖 Auto",
-        "a_m4a": "M4A (no conversion)",
-        "a_mp3": "MP3",
+        "a_m4a": "🎵 M4A · no conversion",
+        "a_mp3": "🎧 MP3 · with conversion",
         "queued": "⏳ Queued: <b>{title}</b> ({label})",
         "downloading": "⬇️ Downloading: <b>{title}</b> ({label})\n{bar} {percent}\n{downloaded}{total} {speed}",
         "processing": "⚙️ Processing: <b>{title}</b> ({label})",
@@ -293,8 +295,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "playlist_single_fail": "😔 Video {index} failed: {reason}",
         "streams_limit": "⚠️ The server is busy. Your job is queued, please wait.",
         "queue_wait": "⏳ Waiting in queue…",
-        "downloads_title": "📥 <b>My downloads</b> (last {count})",
-        "downloads_empty": "📥 <b>My downloads</b>\n\nEmpty for now. Send a link to start!",
+        "downloads_title": "📥 <b>My downloads</b>\n<i>last {count}</i>",
+        "downloads_empty": "📥 <b>My downloads</b>\n━━━━━━━━━━━━━━━\n\n<i>Empty for now. Send a link to start!</i>",
         "downloads_row": "{num}. {status} <b>{title}</b>\n    {quality} · {size} · {date}",
         "st_done": "✅",
         "st_failed": "❌",
@@ -302,7 +304,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "st_cancelled": "✖️",
         "st_queued": "⏳",
         "st_running": "⬇️",
-        "settings_title": "⚙️ <b>Settings</b>",
+        "settings_title": "⚙️ <b>Settings</b>\n━━━━━━━━━━━━━━━",
         "settings_quality": "Quality for Auto: <b>{value}</b>",
         "settings_format": "Audio format: <b>{value}</b>",
         "settings_language": "Language: <b>{value}</b>",
@@ -342,6 +344,7 @@ QUALITY_LABELS = {
         "720": "720p",
         "480": "480p",
         "360": "360p",
+        "audio": "Только аудио",
         "auto": "Авто",
         "mp3": "MP3",
         "m4a": "M4A",
@@ -352,6 +355,7 @@ QUALITY_LABELS = {
         "720": "720p",
         "480": "480p",
         "360": "360p",
+        "audio": "Audio only",
         "auto": "Auto",
         "mp3": "MP3",
         "m4a": "M4A",
