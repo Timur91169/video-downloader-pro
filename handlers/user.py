@@ -148,8 +148,11 @@ async def _settings_view(repo: Repo, user_id: int, lang: str) -> tuple[str, obje
     return text, prefs
 
 
-async def _downloads_text(repo: Repo, settings: Settings, user_id: int, lang: str) -> str:
-    rows = await repo.user_downloads(user_id, limit=10)
+async def _downloads_text(
+    repo: Repo, settings: Settings, user_id: int, lang: str, *, rows: list[dict] | None = None
+) -> str:
+    if rows is None:
+        rows = await repo.user_downloads(user_id, limit=10)
     if not rows:
         return i18n.t(lang, "downloads_empty")
     from utils.formatting import human_size
@@ -224,8 +227,27 @@ async def cb_about(callback: CallbackQuery, repo: Repo, lang: str) -> None:
 @router.callback_query(F.data.in_({"m:downloads", "dl:refresh"}))
 async def cb_downloads(callback: CallbackQuery, repo: Repo, settings: Settings, lang: str) -> None:
     await callback.answer()
-    text = await _downloads_text(repo, settings, callback.from_user.id, lang)
-    await safe_edit(callback.message, text, downloads_keyboard(lang))
+    rows = await repo.user_downloads(callback.from_user.id, limit=10)
+    text = await _downloads_text(repo, settings, callback.from_user.id, lang, rows=rows)
+    await safe_edit(callback.message, text, downloads_keyboard(lang, rows))
+
+
+@router.callback_query(F.data.startswith("dld:"))
+async def cb_download_remove(callback: CallbackQuery, repo: Repo, settings: Settings, lang: str) -> None:
+    try:
+        download_id = int((callback.data or "").split(":", 1)[1])
+    except (IndexError, ValueError):
+        await callback.answer()
+        return
+    row = await repo.get_download(download_id, callback.from_user.id)
+    if row is None:
+        await callback.answer(i18n.t(lang, "downloads_not_found"), show_alert=True)
+        return
+    await repo.delete_download(download_id, callback.from_user.id)
+    await callback.answer(i18n.t(lang, "downloads_removed"))
+    rows = await repo.user_downloads(callback.from_user.id, limit=10)
+    text = await _downloads_text(repo, settings, callback.from_user.id, lang, rows=rows)
+    await safe_edit(callback.message, text, downloads_keyboard(lang, rows))
 
 
 @router.callback_query(F.data == "m:settings")

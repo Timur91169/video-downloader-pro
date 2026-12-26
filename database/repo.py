@@ -243,13 +243,29 @@ class Repo:
     async def user_downloads(self, user_id: int, limit: int = 10) -> list[dict[str, Any]]:
         rows = await self.db.fetchall(
             """
-            SELECT title, kind, quality, platform, format, status, file_size, created_at
+            SELECT id, url, title, kind, quality, platform, format, status, file_size, created_at
             FROM downloads WHERE user_id = ?
             ORDER BY id DESC LIMIT ?
             """,
             (user_id, limit),
         )
         return [dict(row) for row in rows]
+
+    async def get_download(self, download_id: int, user_id: int) -> dict[str, Any] | None:
+        row = await self.db.fetchone(
+            """
+            SELECT id, user_id, url, title, kind, quality, platform, format, status, file_size, created_at
+            FROM downloads WHERE id = ? AND user_id = ?
+            """,
+            (download_id, user_id),
+        )
+        return dict(row) if row else None
+
+    async def delete_download(self, download_id: int, user_id: int) -> None:
+        await self.db.execute(
+            "DELETE FROM downloads WHERE id = ? AND user_id = ?",
+            (download_id, user_id),
+        )
 
     async def count_user_downloads_since(self, user_id: int, since_iso: str) -> int:
         return await self._scalar(

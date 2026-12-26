@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 
 # Что можно делать без подписки: меню, настройки, помощь, сама проверка подписки.
 FREE_COMMANDS = ("start", "help", "about", "support", "menu", "admin", "stats")
-DOWNLOAD_CALLBACK_PREFIXES = ("q:", "qa:", "pl:")
+DOWNLOAD_CALLBACK_PREFIXES = ("q:", "qa:", "pl:", "dlr:")
 
 
 def _command_of(message: Message) -> str | None:

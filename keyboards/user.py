@@ -3,6 +3,7 @@ from __future__ import annotations
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from utils import i18n
+from utils.formatting import human_size
 from utils.i18n import quality_name
 
 # Цвета кнопок Telegram: синий — главные действия, зелёный — выбор и поддержка, красный — отмена и закрытие.
@@ -83,6 +84,17 @@ def _url_keyboard(rows: list[list[Btn]]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
 
 
+def _approx_size(size) -> str:
+    if not size or size <= 0:
+        return ""
+    return "~" + human_size(size).replace(",0 ", " ")
+
+
+def _with_size(label: str, size) -> str:
+    approx = _approx_size(size)
+    return f"{label} · {approx}" if approx else label
+
+
 def card_keyboard(lang: str, token: str, info, prefs) -> InlineKeyboardMarkup:
     """Кнопки только для реально доступных качеств + звук + авто."""
     rows: list[list[Btn]] = []
@@ -98,19 +110,22 @@ def card_keyboard(lang: str, token: str, info, prefs) -> InlineKeyboardMarkup:
             ]
         )
 
+    hints = getattr(info, "size_hints", None) or {}
     best_btn: Btn | None = None
     other: list[Btn] = []
     for quality in info.qualities:
         label = quality_name(lang, quality)
+        text = _with_size(("✨ " if quality == "best" else "") + label, hints.get(quality))
         if quality == "best":
-            best_btn = ("✨ " + label, f"q:{token}:{quality}", "primary")
+            best_btn = (text, f"q:{token}:{quality}", "primary")
         else:
-            other.append((label, f"q:{token}:{quality}", "primary"))
+            other.append((text, f"q:{token}:{quality}", "primary"))
     if best_btn:
         rows.append([best_btn])
     for i in range(0, len(other), 3):
         rows.append(other[i : i + 3])
-    audio_btn: Btn = ("🎵 " + quality_name(lang, "audio"), f"q:{token}:audio", "primary")
+    audio_hint = hints.get("audio") or hints.get("m4a")
+    audio_btn: Btn = (_with_size("🎵 " + quality_name(lang, "audio"), audio_hint), f"q:{token}:audio", "primary")
     if info.has_video:
         rows.append([audio_btn, ("🤖 " + quality_name(lang, "auto"), f"q:{token}:auto", "primary")])
     else:
@@ -193,9 +208,19 @@ def settings_format_keyboard(lang: str, prefs) -> InlineKeyboardMarkup:
     return _rows([[b] for b in buttons] + [[(i18n.t(lang, "btn_back"), "m:settings")]])
 
 
-def downloads_keyboard(lang: str) -> InlineKeyboardMarkup:
-    return _rows(
-        [
-            [(i18n.t(lang, "btn_refresh"), "dl:refresh", "success"), (i18n.t(lang, "btn_menu"), "m:menu")],
-        ]
+def downloads_keyboard(lang: str, rows: list[dict] | None = None) -> InlineKeyboardMarkup:
+    keyboard_rows: list[list[Btn]] = []
+    for num, row in enumerate(rows or [], start=1):
+        download_id = row.get("id")
+        if download_id is None:
+            continue
+        keyboard_rows.append(
+            [
+                (i18n.t(lang, "btn_repeat_n", num=num), f"dlr:{download_id}", "primary"),
+                (i18n.t(lang, "btn_remove_n", num=num), f"dld:{download_id}", "danger"),
+            ]
+        )
+    keyboard_rows.append(
+        [(i18n.t(lang, "btn_refresh"), "dl:refresh", "success"), (i18n.t(lang, "btn_menu"), "m:menu")]
     )
+    return _rows(keyboard_rows)
