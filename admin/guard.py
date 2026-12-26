@@ -56,10 +56,10 @@ def panel_keyboard(admin: AdminContext) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     for perm, data, label in PANEL_BUTTONS:
         if admin.can(perm):
-            rows.append([InlineKeyboardButton(text=label, callback_data=data)])
+            rows.append([InlineKeyboardButton(text=label, callback_data=data, style="primary")])
     if admin.is_owner:
-        rows.append([InlineKeyboardButton(text="📺 YouTube / cookies", callback_data="adm:cookies")])
-        rows.append([InlineKeyboardButton(text="👑 Администраторы", callback_data="adm:admins")])
+        rows.append([InlineKeyboardButton(text="📺 YouTube / cookies", callback_data="adm:cookies", style="primary")])
+        rows.append([InlineKeyboardButton(text="👑 Администраторы", callback_data="adm:admins", style="primary")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -67,10 +67,16 @@ def back_button(data: str = "adm:home", label: str = "⬅️ В панель") -
     return InlineKeyboardButton(text=label, callback_data=data)
 
 
-def simple_keyboard(rows: list[list[tuple[str, str]]]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=t, callback_data=d) for t, d in row] for row in rows]
-    )
+def simple_keyboard(rows: list[list[tuple[str, str] | tuple[str, str, str]]]) -> InlineKeyboardMarkup:
+    keyboard: list[list[InlineKeyboardButton]] = []
+    for row in rows:
+        kb_row: list[InlineKeyboardButton] = []
+        for item in row:
+            text, data = item[0], item[1]
+            style = item[2] if len(item) > 2 else None
+            kb_row.append(InlineKeyboardButton(text=text, callback_data=data, style=style))
+        keyboard.append(kb_row)
+    return InlineKeyboardMarkup(inline_keyboard=keyboard)
 
 
 def panel_text(admin: AdminContext) -> str:
