@@ -362,6 +362,9 @@ async def cb_playlist(
         return
     user = callback.from_user
     bypass = await _is_admin_user(repo, settings, user.id, admin)
+    if not bypass and not await repo.get_bool_setting("downloads_enabled", True):
+        await callback.answer(i18n.t(lang, "downloads_disabled"), show_alert=True)
+        return
     allowed, daily_limit = await _limit_check(repo, settings, user.id, bypass)
     if not allowed:
         await callback.answer(i18n.t(lang, "daily_limit", limit=daily_limit), show_alert=True)
@@ -395,7 +398,7 @@ async def _run_playlist(
     sent = 0
     failures: list[str] = []
     for index, entry in enumerate(entries, start=1):
-        bypass = await _is_admin_user(repo, settings, card.chat.id, admin)
+        bypass = await _is_admin_user(repo, settings, item.user_id, admin)
         allowed, _ = await _limit_check(repo, settings, item.user_id, bypass)
         if not allowed:
             failures.append(i18n.t(lang, "playlist_single_fail", index=index, reason=i18n.t(lang, "daily_limit", limit="—")))

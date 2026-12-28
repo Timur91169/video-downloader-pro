@@ -179,6 +179,7 @@ class VideoTranscoder:
         return [
             str(self.ffmpeg_path),
             "-y",
+            "-nostats",
             "-i",
             str(src),
             "-vf",
@@ -295,18 +296,27 @@ class VideoTranscoder:
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.PIPE,
         )
+        # Читаем stderr параллельно, чтобы буфер трубы не переполнялся
+        # при длинных видео (ffmpeg пишет статистику в stderr).
+        stderr_task = asyncio.create_task(proc.stderr.read())
         start = asyncio.get_event_loop().time()
         try:
             while True:
                 if cancel_check():
                     proc.kill()
                     await proc.wait()
+                    stderr_task.cancel()
+                    with suppress(BaseException):
+                        await stderr_task
                     raise TranscodeCancelled()
                 elapsed = asyncio.get_event_loop().time() - start
                 remaining = timeout - elapsed
                 if remaining <= 0:
                     proc.kill()
                     await proc.wait()
+                    stderr_task.cancel()
+                    with suppress(BaseException):
+                        await stderr_task
                     raise TimeoutError()
                 try:
                     await asyncio.wait_for(proc.wait(), timeout=min(0.5, remaining))
@@ -317,10 +327,13 @@ class VideoTranscoder:
             proc.kill()
             with suppress(BaseException):
                 await proc.wait()
+            stderr_task.cancel()
+            with suppress(BaseException):
+                await stderr_task
             raise
         stderr_data = b""
         with suppress(TimeoutError, Exception):  # noqa: BLE001
-            stderr_data = await asyncio.wait_for(proc.stderr.read(), timeout=5)
+            stderr_data = await asyncio.wait_for(stderr_task, timeout=5)
         if proc.returncode != 0:
             detail = stderr_data.decode("utf-8", errors="replace").strip()
             raise TranscodeError(detail[-500:] if detail else f"ffmpeg exit {proc.returncode}")
