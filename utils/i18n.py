@@ -1,3 +1,5 @@
+"""Строки интерфейса: русский (по умолчанию) и английский."""
+
 from __future__ import annotations
 
 from typing import Any
