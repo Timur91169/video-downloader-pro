@@ -30,6 +30,7 @@ from services.limits import AntiSpam, RateLimiter
 from services.notifier import TechNotifier
 from services.pending import PendingStore
 from services.storage import cleanup_stale
+from services.transcode import VideoTranscoder
 from services.updater import update_ytdlp, ytdlp_version
 from services.ytdlp import YtdlpService
 from utils.support import DEFAULT_SETTINGS as SUPPORT_DEFAULTS
@@ -101,6 +102,10 @@ async def main() -> None:
         socket_timeout=settings.socket_timeout,
         cookies_file=settings.ytdlp_cookies_file,
     )
+    transcoder = VideoTranscoder()
+    if not transcoder.available:
+        transcoder = None
+        log.warning("ffmpeg/ffprobe не найдены, перекодирование видео отключено")
     downloader = Downloader(
         yt=yt,
         repo=repo,
@@ -109,6 +114,7 @@ async def main() -> None:
         global_limit=await repo.get_int_setting("max_global_tasks", settings.max_global_tasks),
         download_timeout=await repo.get_int_setting("download_timeout_seconds", settings.download_timeout_seconds),
         progress_markup=progress_keyboard,
+        transcoder=transcoder,
     )
     pending = PendingStore()
     antispam = AntiSpam(float(await repo.get_setting("cooldown_seconds") or settings.cooldown_seconds))

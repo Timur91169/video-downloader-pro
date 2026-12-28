@@ -15,6 +15,7 @@ from aiogram.types import FSInputFile, InlineKeyboardMarkup, InputMediaPhoto, Me
 from database.repo import Repo
 from services.media import MediaDownloadError, MediaTooLarge, download_media_item
 from services.progress import DownloadProgress
+from services.transcode import TranscodeCancelled, VideoTranscoder
 from services.ytdlp import (
     DownloadCancelledByUser,
     FormatSpec,
@@ -123,6 +124,7 @@ class Downloader:
         edit_interval: float = 3.0,
         download_timeout: float = 600.0,
         progress_markup: Callable[[int], InlineKeyboardMarkup] | None = None,
+        transcoder: VideoTranscoder | None = None,
     ) -> None:
         self.yt = yt
         self.repo = repo
@@ -132,6 +134,7 @@ class Downloader:
         self.edit_interval = edit_interval
         self.download_timeout = max(10.0, download_timeout)
         self.progress_markup = progress_markup
+        self.transcoder = transcoder
         self._global_sem = asyncio.Semaphore(self.global_limit)
         self._user_sems: dict[int, asyncio.Semaphore] = {}
         self._tasks: dict[int, set[asyncio.Task]] = {}
@@ -511,6 +514,41 @@ class Downloader:
             except UnsafeFile as exc:
                 log.warning("файл отклонён проверкой безопасности: %s", exc)
                 return Attempt(spec, "failed", key="file_unsafe", detail=str(exc))
+
+            # Приводим видео к стандартному виду (H.264 + AAC, mp4, faststart,
+            # yuv420p) перед отправкой. Перекодирование можно пропустить, если
+            # файл уже подходит. Учитываем отмену и таймаут загрузки.
+            original_path = path
+            if spec.kind == "video" and self.transcoder is not None:
+                out_path = spec_dir / f"transcoded-{path.stem}.mp4"
+                try:
+                    path = await self.transcoder.transcode(
+                        path,
+                        out_path,
+                        max_bytes=req.max_file_size,
+                        cancel_check=lambda: progress.cancelled,
+                        timeout=self.download_timeout,
+                    )
+                except TranscodeCancelled:
+                    raise JobCancelled from None
+                except TimeoutError:
+                    return Attempt(spec, "failed", key="timeout", detail=f"timeout {self.download_timeout}s")
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("перекодирование не удалось, отправляем оригинал: %s", exc)
+                    path = original_path
+                if path != original_path and path.is_file():
+                    size = path.stat().st_size
+                    if size > req.max_file_size:
+                        return Attempt(spec, "too_large", size=size, path=path)
+                    try:
+                        validate_media_file(path, spec.kind)
+                    except UnsafeFile as exc:
+                        log.warning("файл после перекодирования отклонён: %s", exc)
+                        return Attempt(spec, "failed", key="file_unsafe", detail=str(exc))
+
+            size = path.stat().st_size if path.is_file() else size
+            if size > req.max_file_size:
+                return Attempt(spec, "too_large", size=size, path=path)
 
             try:
                 await self._send(req, spec, path)
