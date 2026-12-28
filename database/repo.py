@@ -269,7 +269,7 @@ class Repo:
 
     async def count_user_downloads_since(self, user_id: int, since_iso: str) -> int:
         return await self._scalar(
-            "SELECT COUNT(*) FROM downloads WHERE user_id = ? AND created_at >= ? AND status != 'cancelled'",
+            "SELECT COUNT(*) FROM downloads WHERE user_id = ? AND created_at >= ? AND status = 'done'",
             (user_id, since_iso),
         )
 
@@ -326,7 +326,7 @@ class Repo:
 
     async def list_events(self, limit: int = 15) -> list[dict[str, Any]]:
         rows = await self.db.fetchall(
-            "SELECT user_id, kind, message, created_at FROM events ORDER BY id DESC LIMIT ?", (limit,)
+            "SELECT user_id, kind, message, created_at FROM errors ORDER BY id DESC LIMIT ?", (limit,)
         )
         return [dict(row) for row in rows]
 
