@@ -75,7 +75,7 @@ def subscription_keyboard(lang: str, channels: list[dict]) -> InlineKeyboardMark
                 rows.append([(f"📢 {title}", f"url:{url}")])
     rows.append([(i18n.t(lang, "btn_check_sub"), "sub:check", "success")])
     rows.append([(i18n.t(lang, "btn_menu"), "m:menu")])
-    return _rows(rows)
+    return _url_keyboard(rows)
 
 
 def _url_keyboard(rows: list[list[Btn]]) -> InlineKeyboardMarkup:
