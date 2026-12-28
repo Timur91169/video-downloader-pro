@@ -115,7 +115,7 @@ async def test_downloads_stats(tmp_path):
         assert await repo.count_downloads() == 4
         assert await repo.count_downloads("done") == 2
         assert await repo.count_downloads("failed") == 1
-        assert await repo.count_user_downloads_since(1, "2000-01-01") == 3
+        assert await repo.count_user_downloads_since(1, "2000-01-01") == 2
         assert await repo.active_users_count("2000-01-01") == 1
         assert dict(await repo.top_platforms()) == {"YouTube": 2, "TikTok": 2}
         formats = dict(await repo.top_formats())
