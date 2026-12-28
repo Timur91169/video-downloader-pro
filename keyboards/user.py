@@ -37,6 +37,15 @@ def back_to_menu(lang: str) -> InlineKeyboardMarkup:
     return _rows([[(i18n.t(lang, "btn_menu"), "m:menu")]])
 
 
+def retry_keyboard(lang: str, download_id: int | None = None) -> InlineKeyboardMarkup:
+    """Кнопки после неудачной загрузки: повторить и вернуться в меню."""
+    rows: list[list[Btn]] = []
+    if download_id is not None:
+        rows.append([(i18n.t(lang, "btn_retry"), f"dlr:{download_id}", "primary")])
+    rows.append([(i18n.t(lang, "btn_menu"), "m:menu")])
+    return _rows(rows)
+
+
 def help_keyboard(lang: str) -> InlineKeyboardMarkup:
     return _rows(
         [
