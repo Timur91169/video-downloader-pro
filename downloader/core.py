@@ -7,12 +7,14 @@ import shutil
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.types import FSInputFile, InlineKeyboardMarkup, InputMediaPhoto, Message
 
 from database.repo import Repo
+from keyboards.user import retry_keyboard
 from services.media import MediaDownloadError, MediaTooLarge, download_media_item
 from services.progress import DownloadProgress
 from services.transcode import TranscodeCancelled, VideoTranscoder
@@ -110,6 +112,9 @@ async def try_candidates(
             return attempt, attempts
         # too_large — пробуем следующий вариант поменьше
     return None, attempts
+
+
+_UNSET = object()
 
 
 class Downloader:
@@ -257,14 +262,18 @@ class Downloader:
 
         if final is not None and final.status == "failed":
             key = final.key or "download_failed"
-            await self._record(req, final.spec, "failed", error=final.detail or key)
-            await self._edit(req, i18n.t(req.lang, key), remove_keyboard=True)
+            download_id = await self._record(req, final.spec, "failed", error=final.detail or key)
+            await self._edit(
+                req,
+                i18n.t(req.lang, key),
+                reply_markup=retry_keyboard(req.lang, download_id),
+            )
             return JobResult("failed", final.spec, key=key)
 
         too_large_sizes = [a.size for a in attempts if a.status == "too_large" and a.size]
         size = too_large_sizes[0] if too_large_sizes else None
         alternatives = len(candidates) > 1
-        await self._record(req, candidates[0], "too_large", size=size, error=f"limit {req.max_file_size}")
+        download_id = await self._record(req, candidates[0], "too_large", size=size, error=f"limit {req.max_file_size}")
         await self._edit(
             req,
             i18n.t(
@@ -273,7 +282,7 @@ class Downloader:
                 limit=human_size(req.max_file_size),
                 hint=i18n.t(req.lang, "too_large_hint" if alternatives else "too_large_hint_auto"),
             ),
-            remove_keyboard=True,
+            reply_markup=retry_keyboard(req.lang, download_id),
         )
         return JobResult("too_large", candidates[0], size=size, key="too_large")
 
@@ -284,8 +293,8 @@ class Downloader:
         label = spec_label(GALLERY_SPEC)
         items = list(req.items)
         if not items:
-            await self._record(req, GALLERY_SPEC, "failed", error="empty gallery")
-            await self._edit(req, i18n.t(req.lang, "download_failed"), remove_keyboard=True)
+            download_id = await self._record(req, GALLERY_SPEC, "failed", error="empty gallery")
+            await self._edit(req, i18n.t(req.lang, "download_failed"), reply_markup=retry_keyboard(req.lang, download_id))
             return JobResult("failed", GALLERY_SPEC, key="download_failed")
 
         await self._edit(req, i18n.t(req.lang, "queued", title=title, label=label))
@@ -299,7 +308,7 @@ class Downloader:
 
         if not files:
             if too_large:
-                await self._record(req, GALLERY_SPEC, "too_large", error=f"limit {req.max_file_size}")
+                download_id = await self._record(req, GALLERY_SPEC, "too_large", error=f"limit {req.max_file_size}")
                 await self._edit(
                     req,
                     i18n.t(
@@ -308,23 +317,23 @@ class Downloader:
                         limit=human_size(req.max_file_size),
                         hint=i18n.t(req.lang, "too_large_hint"),
                     ),
-                    remove_keyboard=True,
+                    reply_markup=retry_keyboard(req.lang, download_id),
                 )
                 return JobResult("too_large", GALLERY_SPEC, key="too_large")
-            await self._record(req, GALLERY_SPEC, "failed", error="no gallery files")
-            await self._edit(req, i18n.t(req.lang, "download_failed"), remove_keyboard=True)
+            download_id = await self._record(req, GALLERY_SPEC, "failed", error="no gallery files")
+            await self._edit(req, i18n.t(req.lang, "download_failed"), reply_markup=retry_keyboard(req.lang, download_id))
             return JobResult("failed", GALLERY_SPEC, key="download_failed")
 
         try:
             sent = await self._send_gallery(req, files)
         except TelegramAPIError as exc:
             log.warning("не удалось отправить файлы карусели: %s", exc)
-            await self._record(req, GALLERY_SPEC, "failed", error=f"send_failed: {exc}")
-            await self._edit(req, i18n.t(req.lang, "send_failed"), remove_keyboard=True)
+            download_id = await self._record(req, GALLERY_SPEC, "failed", error=f"send_failed: {exc}")
+            await self._edit(req, i18n.t(req.lang, "send_failed"), reply_markup=retry_keyboard(req.lang, download_id))
             return JobResult("failed", GALLERY_SPEC, key="send_failed")
         if sent == 0:
-            await self._record(req, GALLERY_SPEC, "failed", error="send_failed")
-            await self._edit(req, i18n.t(req.lang, "send_failed"), remove_keyboard=True)
+            download_id = await self._record(req, GALLERY_SPEC, "failed", error="send_failed")
+            await self._edit(req, i18n.t(req.lang, "send_failed"), reply_markup=retry_keyboard(req.lang, download_id))
             return JobResult("failed", GALLERY_SPEC, key="send_failed")
 
         total_size = sum(path.stat().st_size for path, _kind in files)
@@ -618,8 +627,20 @@ class Downloader:
                 raise TelegramTooBig(str(exc)) from exc
             raise
 
-    async def _edit(self, req: JobRequest, text: str, *, remove_keyboard: bool = False) -> None:
-        markup = None if remove_keyboard else (self.progress_markup(req.user_id) if self.progress_markup else None)
+    async def _edit(
+        self,
+        req: JobRequest,
+        text: str,
+        *,
+        remove_keyboard: bool = False,
+        reply_markup: Any = _UNSET,
+    ) -> None:
+        if remove_keyboard:
+            markup = None
+        elif reply_markup is not _UNSET:
+            markup = reply_markup
+        else:
+            markup = self.progress_markup(req.user_id) if self.progress_markup else None
         try:
             await req.progress_message.edit_text(text, reply_markup=markup)
         except TelegramBadRequest as exc:
@@ -646,9 +667,9 @@ class Downloader:
         *,
         size: int | None = None,
         error: str | None = None,
-    ) -> None:
+    ) -> int | None:
         try:
-            await self.repo.add_download(
+            return await self.repo.add_download(
                 user_id=req.user_id,
                 chat_id=req.chat_id,
                 url=req.url,
@@ -663,3 +684,4 @@ class Downloader:
             )
         except Exception:  # noqa: BLE001
             log.exception("не удалось сохранить запись о загрузке")
+            return None
