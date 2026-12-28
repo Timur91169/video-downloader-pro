@@ -71,6 +71,7 @@ jobs:
           OWNER_ID: "1276659834"
           ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
           DB_PATH: data/bot.db
+          YTDLP_COOKIES_FILE: data/cookies.txt
           LOG_LEVEL: INFO
         run: timeout --signal=INT --kill-after=120 19500 python bot.py || true
 
