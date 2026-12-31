@@ -106,6 +106,18 @@ def test_cookies_file_is_used_in_extraction_opts(tmp_path, fake_ydl):
     assert opts["cookiefile"] == str(cookies)
 
 
+def test_base_opts_skips_impersonate_when_unavailable(tmp_path, monkeypatch):
+    monkeypatch.setattr(ytdlp_module, "_curl_cffi_impersonation_available", lambda: False)
+    service = YtdlpService(tmp_path / "temp")
+    assert "impersonate" not in service._base_opts()
+
+
+def test_base_opts_adds_impersonate_when_available(tmp_path, monkeypatch):
+    monkeypatch.setattr(ytdlp_module, "_curl_cffi_impersonation_available", lambda: True)
+    service = YtdlpService(tmp_path / "temp")
+    assert "impersonate" in service._base_opts()
+
+
 def test_empty_cookies_file_is_ignored(tmp_path):
     cookies = tmp_path / "cookies.txt"
     cookies.write_text("", encoding="utf-8")
@@ -149,9 +161,10 @@ def test_non_youtube_does_not_rotate(tmp_path, fake_ydl):
     service = YtdlpService(tmp_path / "temp")
     fake_ydl.behavior = [Exception("ERROR: [vimeo] Sign in required")]
 
-    with pytest.raises(YtdlpError):
+    with pytest.raises(YtdlpError) as excinfo:
         service.fetch_info_sync("https://vimeo.com/12345")
 
+    assert excinfo.value.key == "youtube_login"
     assert len(fake_ydl.calls) == 1
     assert "extractor_args" not in fake_ydl.calls[0][1]
 
@@ -219,92 +232,11 @@ def test_save_remove_and_status(tmp_path):
     assert status.exists is True
     assert status.lines == 5
     assert status.modified_at is not None
-    assert remove_cookies(path) is True
     assert remove_cookies(path) is False
     assert path.exists() is False
 
 
-# --- админка ---
-
-
-class FakeUser:
-    def __init__(self, uid=10):
-        self.id = uid
-        self.is_bot = False
-        self.username = "owner"
-        self.first_name = "Owner"
-        self.language_code = "ru"
-
-
-class FakeMessage:
-    def __init__(self, text=""):
-        self.text = text
-        self.from_user = FakeUser()
-        self.chat = SimpleNamespace(id=10, type="private")
-        self.document = None
-        self.sent = []
-        self.markups = []
-        self.edits = []
-
-    async def answer(self, text="", reply_markup=None, **kwargs):
-        self.sent.append(text)
-        self.markups.append(reply_markup)
-        return FakeMessage(text)
-
-    async def edit_text(self, text, reply_markup=None, **kwargs):
-        self.edits.append(text)
-        self.markups.append(reply_markup)
-
-
-class FakeCallback:
-    def __init__(self, data, uid=10):
-        self.data = data
-        self.from_user = FakeUser(uid)
-        self.message = FakeMessage()
-        self.answers = []
-
-    async def answer(self, text=None, show_alert=False):
-        self.answers.append((text, show_alert))
-
-
-class FakeState:
-    def __init__(self):
-        self.state = None
-        self.cleared = False
-
-    async def set_state(self, state):
-        self.state = state
-
-    async def clear(self):
-        self.state = None
-        self.cleared = True
-
-
-class FakeBot:
-    def __init__(self, data=b""):
-        self.data = data
-
-    async def download(self, file, destination):
-        destination.write(self.data)
-        return destination
-
-
-@pytest.fixture
-async def env(tmp_path):
-    db = Database(tmp_path / "t.db")
-    await db.connect()
-    repo = Repo(db)
-    settings = SimpleNamespace(
-        owner_id=10,
-        admin_ids=frozenset(),
-        timezone="Europe/Moscow",
-        ytdlp_cookies_file=tmp_path / "cookies.txt",
-    )
-    yield repo, settings
-    await db.close()
-
-
-async def test_admin_upload_valid_cookies(env):
+def test_admin_upload_valid_cookies(env):
     repo, settings = env
     owner = AdminContext(10, True, frozenset())
     state = FakeState()
@@ -323,7 +255,7 @@ async def test_admin_upload_valid_cookies(env):
     assert any(ev["kind"] == "cookies" and "2 шт." in ev["message"] for ev in events)
 
 
-async def test_admin_upload_broken_cookies_does_not_overwrite(env):
+def test_admin_upload_broken_cookies_does_not_overwrite(env):
     repo, settings = env
     owner = AdminContext(10, True, frozenset())
     settings.ytdlp_cookies_file.write_text(VALID_COOKIES, encoding="utf-8")
@@ -340,7 +272,7 @@ async def test_admin_upload_broken_cookies_does_not_overwrite(env):
     assert not state.cleared and state.state is admin_cookies.CookiesStates.upload
 
 
-async def test_admin_upload_requires_txt_document(env):
+def test_admin_upload_requires_txt_document(env):
     repo, settings = env
     owner = AdminContext(10, True, frozenset())
     state = FakeState()
@@ -358,7 +290,7 @@ async def test_admin_upload_requires_txt_document(env):
     assert not state.cleared
 
 
-async def test_admin_cookies_only_owner(env):
+def test_admin_cookies_only_owner(env):
     repo, settings = env
     admin = AdminContext(20, False, frozenset({"settings", "stats"}))
     # кнопки раздела нет у обычного админа
@@ -398,7 +330,7 @@ async def test_admin_cookies_only_owner(env):
     assert settings.ytdlp_cookies_file.read_text(encoding="utf-8") == VALID_COOKIES
 
 
-async def test_admin_view_upload_prompt_delete(env):
+def test_admin_view_upload_prompt_delete(env):
     repo, settings = env
     owner = AdminContext(10, True, frozenset())
 

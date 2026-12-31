@@ -262,7 +262,11 @@ class Downloader:
 
         if final is not None and final.status == "failed":
             key = final.key or "download_failed"
-            download_id = await self._record(req, final.spec, "failed", error=final.detail or key)
+            detail = final.detail or key
+            log.warning("загрузка не удалась: url=%s key=%s detail=%s", req.url, key, detail)
+            download_id = await self._record(req, final.spec, "failed", error=detail)
+            with contextlib.suppress(Exception):
+                await self.repo.add_error(req.user_id, req.url, detail)
             await self._edit(
                 req,
                 i18n.t(req.lang, key),
@@ -321,6 +325,8 @@ class Downloader:
                 )
                 return JobResult("too_large", GALLERY_SPEC, key="too_large")
             download_id = await self._record(req, GALLERY_SPEC, "failed", error="no gallery files")
+            with contextlib.suppress(Exception):
+                await self.repo.add_error(req.user_id, req.url, "no gallery files")
             await self._edit(req, i18n.t(req.lang, "download_failed"), reply_markup=retry_keyboard(req.lang, download_id))
             return JobResult("failed", GALLERY_SPEC, key="download_failed")
 

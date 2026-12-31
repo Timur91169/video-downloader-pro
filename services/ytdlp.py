@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import logging
 import re
 import shutil
@@ -620,7 +619,7 @@ def _instagram_gallery(url: str, opts: dict[str, Any]) -> MediaInfo | None:
     gopts = dict(opts)
     gopts.pop("format", None)
     try:
-        if importlib.util.find_spec("curl_cffi") is not None:
+        if _curl_cffi_impersonation_available():
             from yt_dlp.networking.impersonate import ImpersonateTarget
 
             gopts["impersonate"] = ImpersonateTarget.from_str("chrome")
@@ -721,6 +720,28 @@ def _tiktok_gallery(url: str, opts: dict[str, Any]) -> MediaInfo | None:
     )
 
 
+def _curl_cffi_impersonation_available() -> bool:
+    """Проверяет, поддерживает ли установленный yt-dlp impersonation через curl_cffi.
+
+    Сам по себе модуль curl_cffi может быть установлен, но yt-dlp поддерживает
+    только определённые версии (0.5.10 и 0.10.x–0.17.x). Если версия новее,
+    обработчик curl_cffi не регистрируется и impersonate недоступен: в этом
+    случае включать его нельзя, иначе yt-dlp упадёт с ошибкой
+    «Impersonate target is not available».
+    """
+    try:
+        import importlib.util
+
+        if importlib.util.find_spec("curl_cffi") is None:
+            return False
+        # Импорт модуля yt-dlp, который регистрирует обработчик curl_cffi.
+        # При несовместимой версии curl_cffi он бросает ImportError.
+        from yt_dlp.networking import _curlcffi  # noqa: F401
+    except Exception:  # noqa: BLE001 — любая ошибка значит «недоступно»
+        return False
+    return True
+
+
 # --- сервис ---
 
 
@@ -754,8 +775,9 @@ class YtdlpService:
                 opts["js_runtimes"] = {runtime: {}}
                 break
         # curl_cffi включает маскировку браузера: без неё Instagram не отдаёт
-        # фото-посты и карусели без входа в аккаунт.
-        if importlib.util.find_spec("curl_cffi") is not None:
+        # фото-посты и карусели без входа в аккаунт. Включаем только если
+        # установленная версия curl_cffi реально поддерживается yt-dlp.
+        if _curl_cffi_impersonation_available():
             try:
                 from yt_dlp.networking.impersonate import ImpersonateTarget
 

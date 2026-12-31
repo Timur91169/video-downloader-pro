@@ -4,4 +4,4 @@ python-dotenv>=1.0
 tzdata>=2024.1
 yt-dlp>=2024.8.6
 yt-dlp-ejs>=0.9
-curl-cffi>=0.13
+curl-cffi>=0.13,<0.18

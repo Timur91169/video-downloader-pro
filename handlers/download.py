@@ -160,6 +160,7 @@ async def on_link(
         await repo.add_error(user.id, url, "fetch_info timeout")
         return
     except YtdlpError as exc:
+        log.warning("yt-dlp fetch_info: %s", exc.detail)
         await _edit_placeholder(placeholder, i18n.t(lang, exc.key))
         await repo.add_error(user.id, url, exc.detail)
         return
@@ -228,7 +229,7 @@ async def cb_quality(
     if len(parts) < 3:
         await callback.answer()
         return
-    item = _item_or_alert(callback, pending, lang)
+    item = _item_or_alert(callback, lang)
     if item is None:
         await callback.answer(i18n.t(lang, "card_expired"), show_alert=True)
         return
@@ -292,7 +293,7 @@ async def cb_audio_format(
     if len(parts) < 3 or parts[2] not in ("m4a", "mp3"):
         await callback.answer()
         return
-    item = _item_or_alert(callback, pending, lang)
+    item = _item_or_alert(callback, lang)
     if item is None:
         await callback.answer(i18n.t(lang, "card_expired"), show_alert=True)
         return
@@ -356,7 +357,7 @@ async def cb_playlist(
     lang: str,
     admin: AdminContext | None,
 ) -> None:
-    item = _item_or_alert(callback, pending, lang)
+    item = _item_or_alert(callback, lang)
     if item is None:
         await callback.answer(i18n.t(lang, "card_expired"), show_alert=True)
         return
@@ -486,6 +487,7 @@ async def cb_repeat(
         await repo.add_error(user.id, url, "repeat fetch_info timeout")
         return
     except YtdlpError as exc:
+        log.warning("yt-dlp fetch_info (повтор): %s", exc.detail)
         await _edit_placeholder(placeholder, i18n.t(lang, exc.key))
         await repo.add_error(user.id, url, exc.detail)
         return
