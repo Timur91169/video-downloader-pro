@@ -169,11 +169,11 @@ async def on_link(
         await _edit_placeholder(placeholder, i18n.t(lang, "download_failed"))
         await repo.add_error(user.id, url, f"{type(exc).__name__}: {exc}")
         return
-
+    
     if info.is_playlist and not info.entries:
         await _edit_placeholder(placeholder, i18n.t(lang, "unavailable"))
         return
-
+     
     prefs = await repo.get_prefs(user.id)
     item = pending.add(user_id=user.id, chat_id=message.chat.id, url=url, info=info)
     caption = card_caption(lang, info, prefs)
@@ -229,7 +229,7 @@ async def cb_quality(
     if len(parts) < 3:
         await callback.answer()
         return
-    item = _item_or_alert(callback, lang)
+    item = _item_or_alert(callback, pending, lang)
     if item is None:
         await callback.answer(i18n.t(lang, "card_expired"), show_alert=True)
         return
@@ -293,7 +293,7 @@ async def cb_audio_format(
     if len(parts) < 3 or parts[2] not in ("m4a", "mp3"):
         await callback.answer()
         return
-    item = _item_or_alert(callback, lang)
+    item = _item_or_alert(callback, pending, lang)
     if item is None:
         await callback.answer(i18n.t(lang, "card_expired"), show_alert=True)
         return
@@ -323,11 +323,11 @@ async def _start_download(
     if not allowed:
         await callback.answer(i18n.t(lang, "daily_limit", limit=daily_limit), show_alert=True)
         return
-
+    
     with contextlib.suppress(TelegramAPIError):
         await callback.message.edit_reply_markup(reply_markup=None)
-
-    max_size_mb = await repo.get_int_setting("max_file_size_mb", settings.max_file_size_mb)
+    
+    max_size_mb = await repo.get_int_setting(max_file_size_mb", settings.max_file_size_mb)
     chat_id = callback.message.chat.id
     progress = await callback.message.answer(i18n.t(lang, "queue_wait"))
     req = JobRequest(
@@ -357,12 +357,12 @@ async def cb_playlist(
     lang: str,
     admin: AdminContext | None,
 ) -> None:
-    item = _item_or_alert(callback, lang)
+    item = _item_or_alert(callback, pending, lang)
     if item is None:
         await callback.answer(i18n.t(lang, "card_expired"), show_alert=True)
         return
     user = callback.from_user
-    bypass = await _is_admin_user(repo, settings, user.id, admin)
+    bypass = await _isp_admin_user(repo, settings, user.id, admin)
     if not bypass and not await repo.get_bool_setting("downloads_enabled", True):
         await callback.answer(i18n.t(lang, "downloads_disabled"), show_alert=True)
         return
@@ -399,7 +399,7 @@ async def _run_playlist(
     sent = 0
     failures: list[str] = []
     for index, entry in enumerate(entries, start=1):
-        bypass = await _is_admin_user(repo, settings, item.user_id, admin)
+        bypass = await _isp_admin_user(repo, settings, item.user_id, admin)
         allowed, _ = await _limit_check(repo, settings, item.user_id, bypass)
         if not allowed:
             failures.append(i18n.t(lang, "playlist_single_fail", index=index, reason=i18n.t(lang, "daily_limit", limit="â€”")))
@@ -476,7 +476,6 @@ async def cb_repeat(
         await callback.answer(i18n.t(lang, _error_key_for_block(exc)), show_alert=True)
         await repo.add_event(user.id, "security", f"Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€ ÑÑÑ‹Ğ»ĞºĞ¸ Ğ¾Ñ‚ĞºĞ»Ğ¾Ğ½Ñ‘Ğ½: {exc.reason}")
         return
-
     await callback.answer()
     chat_id = callback.message.chat.id
     placeholder = await callback.message.answer(i18n.t(lang, "looking"))
@@ -487,67 +486,9 @@ async def cb_repeat(
         await repo.add_error(user.id, url, "repeat fetch_info timeout")
         return
     except YtdlpError as exc:
-        log.warning("yt-dlp fetch_info (Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€): %s", exc.detail)
+        log.warning("yt-dlp fetch_info (Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€: %s","exc.detail)
         await _edit_placeholder(placeholder, i18n.t(lang, exc.key))
         await repo.add_error(user.id, url, exc.detail)
         return
     except Exception as exc:  # noqa: BLE001
-        log.exception("Ğ¾ÑˆĞ¸Ğ±ĞºĞ° Ğ¿Ğ¾Ğ»ÑƒÑ‡ĞµĞ½Ğ¸Ñ Ğ¸Ğ½Ñ„Ğ¾Ñ€Ğ¼Ğ°Ñ†Ğ¸Ğ¸ Ğ¿Ñ€Ğ¸ Ğ¿Ğ¾Ğ²Ñ‚Ğ¾Ñ€Ğµ")
-        await _edit_placeholder(placeholder, i18n.t(lang, "download_failed"))
-        await repo.add_error(user.id, url, f"{type(exc).__name__}: {exc}")
-        return
-
-    kind = str(row.get("kind") or "video")
-    quality = str(row.get("quality") or "best")
-    prefs = await repo.get_prefs(user.id)
-    items: tuple = ()
-    if info.is_gallery or kind in ("gallery", "photo"):
-        if not info.is_gallery:
-            await _edit_placeholder(placeholder, i18n.t(lang, "unavailable"))
-            return
-        kind, quality, items = "gallery", "best", info.items
-    elif kind == "audio":
-        if quality not in ("mp3", "m4a"):
-            kind, quality = resolve_preferences("audio", "auto", prefs)
-    else:
-        kind = "video"
-        if quality == "auto":
-            kind, quality = resolve_preferences("video", "auto", prefs)
-        if not is_quality_available(info, quality):
-            await _edit_placeholder(placeholder, i18n.t(lang, "quality_missing"))
-            return
-
-    max_size_mb = await repo.get_int_setting("max_file_size_mb", settings.max_file_size_mb)
-    req = JobRequest(
-        user_id=user.id,
-        chat_id=chat_id,
-        url=url,
-        title=info.title,
-        kind=kind,
-        quality=quality,
-        max_file_size=effective_max_size_bytes(max_size_mb),
-        progress_message=placeholder,
-        lang=lang,
-        platform=info.platform,
-        notify=bool(getattr(prefs, "notifications", True)),
-        items=items,
-    )
-    asyncio.create_task(downloader.perform(req))
-
-
-@router.callback_query(F.data.startswith("c:"))
-async def cb_cancel(callback: CallbackQuery, downloader: Downloader, lang: str) -> None:
-    parts = (callback.data or "").split(":")
-    try:
-        target = int(parts[1])
-    except (IndexError, ValueError):
-        await callback.answer()
-        return
-    if callback.from_user.id != target:
-        await callback.answer(i18n.t(lang, "no_access"), show_alert=True)
-        return
-    cancelled = downloader.cancel_user(target)
-    if cancelled:
-        await callback.answer(i18n.t(lang, "cancelled"))
-    else:
-        await callback.answer(i18n.t(lang, "no_active_downloads"))
+        log.exception("-í­ıí½=}]İòİMíÍm‚ı‚ıí--íR"¢v—BöVF—E÷Æ6V†öÆFW"‡Æ6V†öÆFW"Â“†âçB†ÆærÂ&F÷væÆöEöf–ÆVB"’¢v—B&WòæFEöW'&÷"‡W6W"æ–BÂW&ÂÂb'·G—R†W†2’åõöæÖUõ÷Ó¢¶W†7Ò"¢&WGW&à¢ ¢¶–æBÒ7G"‡&÷rævWB‚&¶–æB"’÷"'f–FVò"¢VÆ—G’Ò7G"‡&÷rævWB‚'VÆ—G’"’÷"&&W7B ¢&Vg2Òv—B&WòævWE÷&Vg2‡W6W"æ–B¢—FV×3¢GWÆRÒ‚¢–b–æfòæ—5övÆÆW'’÷"¶–æB–â‚&vÆÆW'’"Â'†÷Fò"“ ¢–bæ÷B–æfòæ—5övÆÆW'“ ¢v—BöVF—E÷Æ6V†öÆFW"‡Æ6V†öÆFW"Â“†âçB†ÆærÂ'Væf–Æ&ÆR"’¢&WGW&à¢¶–æBÂVÆ—G’Â—FV×2Ò&vÆÆW'’"Â&&W7B"Â–æfòæ—FV×0¢VÆ–b¶–æBÓÒ&VF–ò# ¢–bVÆ—G’æ÷B–â‚&×2"Â&ÓF"“ ¢G'“ ¢¶–æBÂVÆ—G’Ò&W6öÇfU÷&VfW&Væ6W2‚&VF–ò"Â&WFò"Â&Vg2¢W†6WBW†6WF–öã ¢70¢VÇ6S ¢G'“ ¢¶–æBÒ'f–FVò ¢–bVÆ—G’ÓÒ&WFò# ¢¶–æBÂVÆ—G’Ò&W6öÇfU÷&VfW&Væ6W2‚'f–FVò"Â&WFò"Â&Vg2¢–bæ÷B—5÷VÆ—G•öf–Æ&ÆR†–æfòÂVÆ—G’“ ¢v—BöVF—E÷Æ6V†öÆFW"‡Æ6V†öÆFW"Â“†âçB†ÆærÂ'VÆ—G•öÖ—76–ær"’¢&WGW&à¢W†6WBW†6WF–öã ¢70 ¢Ö…÷6—¦UöÖ"Òv—B&WòævWEö–çE÷6WGF–ær‚&Ö…öf–ÆU÷6—¦UöÖ""Â6WGF–æw2æÖ…öf–ÆU÷6—¦UöÖ"¢&WÒ¦ö%&WVW7B€¢W6W%ö–C×W6W"æ–BÀ¢6†Eö–CÖ6†Eö–BÀ¢W&Ã×W&ÂÀ¢F—FÆSÖ–æfòçF—FÆRÀ¢¶–æCÖ¶–æBÀ¢VÆ—G“×VÆ—G’À¢Ö…öf–ÆU÷6—¦SÖVffV7F—fUöÖ…÷6—¦Uö'—FW2†Ö…÷6—¦UöÖ"’À¢&öw&W75öÖW76vS×Æ6V†öÆFW"À¢ÆæsÖÆærÀ¢ÆFf÷&ÓÖ–æfòçÆFf÷&ÒÀ¢æ÷F–g“Ö&ööÂ†vWFGG"‡&Vg2Â&æ÷F–f–6F–öç2"ÂG'VR’’À¢—FV×3Ö—FV×2À¢¢7–æ6–òæ7&VFU÷F6²†F÷væÆöFW"çW&f÷&Ò‡&W’  ¤&÷WFW"æ6ÆÆ&6µ÷VW'’„bæFFç7F'G7v—F‚‚&3¢"’¦7–æ2FVb6%ö6æ6VÂ†6ÆÆ&6³¢6ÆÆ&6µVW'’ÂF÷væÆöFW#¢F÷væÆöFW"ÂÆæs¢7G"’ÓâæöæS ¢'G2Ò†6ÆÆ&6²æFF÷"""’ç7Æ—B‚#¢"¢G'“ ¢F&vWBÒ–çB‡'G5³Ò¢W†6WB„–æFW„W'&÷"ÂfÇVTW'&÷"“ ¢v—B6ÆÆ&6²æç7vW"‚¢&WGW&à¢–b6ÆÆ&6²æg&öÕ÷W6W"æ–BÒF&vWC ¢v—B6ÆÆ&6²æç7vW"†“†âçB†ÆærÂ&æõö66W72"’Â6†÷uöÆW'CÕG'VR¢&WGW&à¢6æ6VÆÆVBÒF÷væÆöFW"æ6æ6VÅ÷W6W"‡F&vWB¢–b6æ6VÆÆVC ¢v—B6ÆÆ&6²æç7vW"†“†âçB†ÆærÂ&6æ6VÆÆVB"’¢VÇ6S ¢v—B6ÆÆ&6²æç7vW"†“†âçB†ÆærÂ&æõö7F—fUöF÷væÆöG2"’
