@@ -5,8 +5,12 @@ Telegram-бот для скачивания видео и аудио: Python 3.1
 Точка входа — `bot.py`. Тесты — `pytest -q`, линтер — `ruff check .`.
 
 ## Большие задачи и помощники
-- Если в проекте доступны скиллы superpowers (`subagent-driven-development`,
-  `dispatching-parallel-agents`), используй их для крупных задач.
+- В проекте установлены скиллы superpowers:
+  `.agents/skills/subagent-driven-development/SKILL.md` и
+  `.agents/skills/dispatching-parallel-agents/SKILL.md`
+  (копии в `.claude/skills/`, список — в `skills-lock.json`).
+  Прочитай нужный `SKILL.md` перед большой задачей и следуй ему.
+- Восстановить скиллы: `npx skills install`.
 - Если скиллов нет, работай по тому же смыслу: дели большую задачу на
   независимые куски и бери помощника на каждый кусок, если это возможно в среде.
 - Если помощников-программистов нет, делай куски сам по очереди, а помощников
