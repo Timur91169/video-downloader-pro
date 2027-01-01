@@ -18,6 +18,22 @@ Telegram-бот для скачивания видео и аудио: Python 3.1
 - Перед началом напиши короткий план: что делаем, на какие куски делим,
   кто что делает, как проверяем.
 
+## Скиллы для Telegram-ботов
+Установлены в `.agents/skills/` и `.claude/skills/`:
+- `aiogram-*`, `using-aiogram` (17 скиллов, `ballisarium/aiogram-skills`) —
+  читай перед правками кода бота на aiogram 3: роутеры, фильтры, FSM,
+  клавиатуры, middleware, ошибки, тесты.
+- `telegram-dev` (`Kay0k1/telegram-dev`) — читай при проверке вызовов Bot API
+  и устаревших методов; начни с `SKILL.md` и `references/feature-checks.md`.
+- `bot-api-basics`, `bot-security-ops`, `frameworks`, `messages-formatting`,
+  `mini-apps-payments`, `rate-limits-broadcasts`
+  (`Viprasol-Tech/claude-telegram-bot-skills`) — читай для форматирования
+  сообщений, лимитов и рассылок, безопасности, платежей и Mini Apps.
+- Скиллы — только инструкции. Не меняй их содержимое; код бота и зависимости
+  они не заменяют.
+- Скиллы superpowers (`subagent-driven-development`,
+  `dispatching-parallel-agents`) остаются на месте.
+
 ## Проверка результата
 - После сборки отдельно проверь результат: тесты, ручная проверка ключевого
   сценария (или явная пометка, что ручная проверка невозможна в среде).
