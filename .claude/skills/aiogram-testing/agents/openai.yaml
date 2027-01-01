@@ -1,0 +1,4 @@
+interface:
+  display_name: "aiogram: Offline bot tests"
+  short_description: "Exercise handlers and state without Telegram"
+  default_prompt: "Use $aiogram-testing to test this menu and its callbacks without a network connection."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "aiogram: Bot API errors"
+  short_description: "Diagnose failures without duplicating sends"
+  default_prompt: "Use $aiogram-errors to handle a timeout without sending the result twice."
