@@ -1,4 +1,0 @@
-interface:
-  display_name: "aiogram: Telegram webhooks"
-  short_description: "Trace HTTP delivery and verify webhook requests"
-  default_prompt: "Use $aiogram-webhooks to check why updates do not reach this webhook."

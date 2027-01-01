@@ -1,4 +1,0 @@
-interface:
-  display_name: "aiogram: Middleware and dependencies"
-  short_description: "Inject resources into filters and handlers"
-  default_prompt: "Use $aiogram-middlewares to find why the handler is missing its repository argument."

@@ -1,4 +1,0 @@
-interface:
-  display_name: "aiogram: Flood control"
-  short_description: "Pace broadcasts and handle Telegram 429s"
-  default_prompt: "Use $aiogram-rate-limits to respect Telegram retry delays during this broadcast."

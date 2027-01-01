@@ -1,4 +1,0 @@
-interface:
-  display_name: "aiogram: Message formatting"
-  short_description: "Fix escaping, captions and entity offsets"
-  default_prompt: "Use $aiogram-formatting to format a caption that includes emoji and user input."

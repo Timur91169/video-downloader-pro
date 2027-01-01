@@ -1,4 +1,0 @@
-interface:
-  display_name: "aiogram: Handler routing"
-  short_description: "Trace a missing or shadowed handler"
-  default_prompt: "Use $aiogram-routing to find which handler consumes this update and why."

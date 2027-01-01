@@ -1,4 +1,0 @@
-interface:
-  display_name: "Telegram bots with aiogram"
-  short_description: "Start, review or migrate an aiogram 3 bot"
-  default_prompt: "Use $using-aiogram to check this Telegram bot against its installed aiogram version."
